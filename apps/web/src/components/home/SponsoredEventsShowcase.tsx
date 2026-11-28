@@ -348,7 +348,7 @@ export function SponsoredEventsShowcase() {
                                     <p className="text-xs text-[#CFC5B4]">
                                         {isFreeRoll
                                             ? 'Free inclusion in tonight’s global Rosary intentions.'
-                                            : <>Suggested offering: <strong className="text-gold-300">${selectedPkg.price} USD</strong> (supports sanctuary hosting &amp; free daily prayers)</>}
+                                            : <>Offering: <strong className="text-gold-300">${selectedPkg.price} USD</strong> (supports sanctuary hosting &amp; free daily prayers)</>}
                                     </p>
                                 </div>
 
@@ -433,7 +433,7 @@ export function SponsoredEventsShowcase() {
                                     onClick={() => isFreeRoll ? handlePaySuccess() : setStep('pay')}
                                     className="w-full py-3 rounded-xl bg-gradient-to-r from-[#E8CA68] to-[#D4AF37] text-[#120E0A] font-extrabold text-sm disabled:opacity-50"
                                 >
-                                    {isFreeRoll ? "Join Tonight's Rosary Roll — Free" : `Continue with Suggested Offering — $${selectedPkg.price}`}
+                                    {isFreeRoll ? "Join Tonight's Rosary Roll — Free" : `Continue to Offering — $${selectedPkg.price}`}
                                 </button>
                             </div>
                         )}

@@ -11,6 +11,25 @@ import '../features/prayers/screens/prayer_list_screen.dart';
 import '../features/prayers/models/prayer_model.dart';
 import '../features/prayer_wall/screens/prayer_wall_screen.dart';
 import '../features/rosary/screens/rosary_screen.dart';
+import '../features/rosary/screens/rosary_room_screen.dart';
+import '../features/devotions/screens/lectio_night_screen.dart';
+import '../features/devotions/screens/pew_missal_screen.dart';
+import '../features/devotions/screens/adoration_screen.dart';
+import '../features/saints/screens/patron_saint_quiz_screen.dart';
+import '../features/donations/screens/charity_missions_screen.dart';
+import '../features/donations/screens/almsgiving_jar_screen.dart';
+import '../features/calendar/screens/feast_reminders_screen.dart';
+import '../features/memorials/screens/remembrance_vault_screen.dart';
+import '../features/library/screens/classics_screen.dart';
+import '../features/prayer_groups/screens/prayer_circle_screen.dart';
+import '../features/sacraments/screens/sacrament_companion_screen.dart';
+import '../features/tracking/screens/milestones_screen.dart';
+import '../features/devotions/screens/classroom_offering_screen.dart';
+import '../features/devotions/screens/priest_blessings_screen.dart';
+import '../features/devotions/screens/advent_wreath_screen.dart';
+import '../features/novenas/screens/christmas_novena_screen.dart';
+import '../features/devotions/screens/christmas_blessings_screen.dart';
+import '../features/devotions/screens/christmas_carols_screen.dart';
 import '../features/readings/screens/readings_screen.dart';
 
 import '../features/candles/screens/candles_screen.dart';
@@ -509,6 +528,101 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/journey',
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: JourneyScreen()),
+          ),
+          GoRoute(
+            path: '/lectio-night',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: LectioNightScreen()),
+          ),
+          GoRoute(
+            path: '/pew-missal',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: PewMissalScreen()),
+          ),
+          GoRoute(
+            path: '/rosary-room',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: RosaryRoomScreen()),
+          ),
+          GoRoute(
+            path: '/adoration',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: AdorationScreen()),
+          ),
+          GoRoute(
+            path: '/patron-saint-quiz',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: PatronSaintQuizScreen()),
+          ),
+          GoRoute(
+            path: '/charity',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: CharityMissionsScreen()),
+          ),
+          GoRoute(
+            path: '/almsgiving',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: AlmsgivingJarScreen()),
+          ),
+          GoRoute(
+            path: '/feast-reminders',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: FeastRemindersScreen()),
+          ),
+          GoRoute(
+            path: '/remembrance-vault',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: RemembranceVaultScreen()),
+          ),
+          GoRoute(
+            path: '/classics',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: ClassicsScreen()),
+          ),
+          GoRoute(
+            path: '/prayer-circle',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: PrayerCircleScreen()),
+          ),
+          GoRoute(
+            path: '/sacrament-companion',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: SacramentCompanionScreen()),
+          ),
+          GoRoute(
+            path: '/milestones',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: MilestonesScreen()),
+          ),
+          GoRoute(
+            path: '/classroom-offering',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: ClassroomOfferingScreen()),
+          ),
+          GoRoute(
+            path: '/priest-blessings',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: PriestBlessingsScreen()),
+          ),
+          GoRoute(
+            path: '/advent-wreath',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: AdventWreathScreen()),
+          ),
+          GoRoute(
+            path: '/christmas-novena',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: ChristmasNovenaScreen()),
+          ),
+          GoRoute(
+            path: '/christmas-blessings',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: ChristmasBlessingsScreen()),
+          ),
+          GoRoute(
+            path: '/christmas-carols',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: ChristmasCarolsScreen()),
           ),
           GoRoute(
             path: '/prayer-partners',

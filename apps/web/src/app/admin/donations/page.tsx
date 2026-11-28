@@ -78,6 +78,12 @@ export default function AdminDonationsPage() {
                     <p className="text-gray-600 mt-1">Platform donation analytics and benefactor registry</p>
                 </div>
                 <div className="flex items-center gap-2">
+                    <a
+                        href="/admin/frontend-control"
+                        className="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700"
+                    >
+                        Special Offerings &amp; Charity Hub →
+                    </a>
                     <select
                         value={period}
                         onChange={(e) => setPeriod(e.target.value as any)}

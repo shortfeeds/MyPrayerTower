@@ -108,6 +108,7 @@ export function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; setIsOpen
             defaultHref: '/admin',
             children: [
                 { name: 'Command Center', href: '/admin' },
+                { name: 'Full Frontend Control', href: '/admin/frontend-control' },
                 { name: 'Frontend Studio & Health', href: '/admin/frontend-studio' },
             ]
         },
@@ -146,6 +147,8 @@ export function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; setIsOpen
                 { name: 'Prayer Wall & Queue', href: '/admin/cms/prayers' },
                 { name: 'Saints & Feasts CMS', href: '/admin/cms/saints' },
                 { name: 'Catholic Articles', href: '/admin/articles' },
+                { name: 'Advent & Christmas Hub', href: '/admin/christmas' },
+                { name: 'Global Feast Banner', href: '/admin/feast-banner' },
             ]
         },
         {

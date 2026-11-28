@@ -198,6 +198,17 @@ export function SanctuaryMemorialsWall() {
                                         <div className="flex items-center gap-1.5">
                                             <button
                                                 type="button"
+                                                onClick={() => openOfferingModal('candle', { recipient: item.offeredBy, intention: `Lifted in prayer for ${item.offeredBy}: ${item.intention}` })}
+                                                data-engagement="Light a Candle"
+                                                data-category="candle"
+                                                aria-label="Gift a candle for this neighbor"
+                                                title="Light a candle for this neighbor"
+                                                className="p-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/25 text-amber-300 border border-amber-500/25 transition-all"
+                                            >
+                                                <Flame className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
                                                 onClick={() => handleShareMemorial(item)}
                                                 data-engagement="Share Prayer / Intention"
                                                 data-category="social"

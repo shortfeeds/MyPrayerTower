@@ -18,6 +18,7 @@ class MorningSanctuaryCard extends StatefulWidget {
 
 class _MorningSanctuaryCardState extends State<MorningSanctuaryCard> {
   bool _amenDone = false;
+  bool _priestPrayed = false;
   int _streak = 1;
 
   @override
@@ -165,6 +166,26 @@ class _MorningSanctuaryCardState extends State<MorningSanctuaryCard> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () {
+                if (_priestPrayed) return;
+                HapticFeedback.lightImpact();
+                setState(() => _priestPrayed = true);
+                AnalyticsService().trackClick('I Prayed for This', category: 'prayer');
+              },
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: AppTheme.sacredGold.withValues(alpha: 0.25)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: Text(
+                _priestPrayed ? '✝ Prayed for Priests Today' : '✝ Pray 1 Hail Mary for Priests & Vocations',
+                style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.goldLight),
+              ),
+            ),
           ),
         ],
       ),

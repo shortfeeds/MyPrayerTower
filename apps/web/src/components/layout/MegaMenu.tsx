@@ -37,6 +37,10 @@ export const PRAY_MENU = {
                 { label: 'Novenas', href: '/novenas', icon: Flame, desc: '9-Day prayer series' },
                 { label: 'Stations of the Cross', href: '/stations', icon: MapPin, desc: 'Way of the Cross' },
                 { label: 'Examen', href: '/examen', icon: Moon, desc: 'Evening reflection' },
+                { label: 'Advent Wreath', href: '/advent-wreath', icon: Flame, desc: '4 Sundays of Advent' },
+                { label: 'Christmas Novena', href: '/christmas-novena', icon: Sparkles, desc: 'St. Andrew & O Antiphons' },
+                { label: 'Crèche & Epiphany', href: '/christmas-blessings', icon: Star, desc: 'Home & tree blessings' },
+                { label: 'Christmas Carols', href: '/christmas-carols', icon: Moon, desc: 'Adeste Fideles & Silent Night' },
             ]
         },
         {

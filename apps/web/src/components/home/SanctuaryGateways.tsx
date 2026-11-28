@@ -83,15 +83,16 @@ export function SanctuaryGateways() {
                                 key={card.id}
                                 className={`group relative rounded-t-[110px] rounded-b-2xl bg-[#18120D] border ${card.accent} overflow-hidden shadow-2xl transition-all duration-300 hover:-translate-y-1.5 flex flex-col`}
                             >
-                                {/* Gothic Arch Image Header */}
-                                <div className="relative h-52 overflow-hidden bg-[#0E0A07] p-2 flex items-center justify-center">
+                                {/* Gothic Arch Image Header (Full-bleed arch with seamless bottom fade) */}
+                                <div className="relative h-52 overflow-hidden bg-[#120E0A]">
                                     <img
                                         src={card.image}
                                         alt={card.title}
                                         loading="lazy"
                                         decoding="async"
-                                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                                     />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-[#18120D] via-[#18120D]/20 to-transparent" />
                                     <span className="absolute top-4 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-[#120E0A]/90 border border-gold-500/40 text-[10px] font-bold tracking-widest text-gold-300 whitespace-nowrap">
                                         {card.badge}
                                     </span>
@@ -103,8 +104,8 @@ export function SanctuaryGateways() {
                                         <div className="w-10 h-10 rounded-full bg-gold-500/15 border border-gold-500/30 flex items-center justify-center mx-auto -mt-10 mb-3 relative z-10 text-gold-300">
                                             <Icon className="w-5 h-5" />
                                         </div>
-                                        <h3 className="font-display text-lg font-bold text-[#FAF6EE]">{card.title}</h3>
-                                        <p className="text-[11px] text-gold-300/90 font-semibold mt-0.5">{card.subtitle}</p>
+                                        <h3 className="font-display text-base sm:text-lg font-bold text-[#FAF6EE] min-h-[2.5rem] flex items-center justify-center">{card.title}</h3>
+                                        <p className="text-[11px] text-gold-300/90 font-semibold mt-0.5 min-h-[1.75rem] flex items-center justify-center">{card.subtitle}</p>
                                         <p className="text-xs text-[#CFC5B4] mt-2.5 leading-relaxed">{card.description}</p>
                                     </div>
 

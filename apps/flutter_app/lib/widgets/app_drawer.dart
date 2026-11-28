@@ -70,6 +70,26 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                             badge: 'New',
                             badgeColor: Colors.red,
                           ),
+                          _DrawerItem(
+                            icon: LucideIcons.flame,
+                            label: 'Advent Wreath',
+                            onTap: () => _navigate(context, '/advent-wreath'),
+                          ),
+                          _DrawerItem(
+                            icon: LucideIcons.sparkles,
+                            label: 'Christmas Novena',
+                            onTap: () => _navigate(context, '/christmas-novena'),
+                          ),
+                          _DrawerItem(
+                            icon: LucideIcons.music,
+                            label: 'Christmas Carols',
+                            onTap: () => _navigate(context, '/christmas-carols'),
+                          ),
+                          _DrawerItem(
+                            icon: LucideIcons.heartHandshake,
+                            label: 'Charity & Guardians',
+                            onTap: () => _navigate(context, '/charity'),
+                          ),
                         ],
                       ),
 

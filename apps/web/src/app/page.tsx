@@ -1,10 +1,12 @@
 export const revalidate = 3600; // 1 hour
 import { HomeSessionWrapper } from '@/components/home/HomeSessionWrapper';
 import { SanctuaryHero } from '@/components/home/SanctuaryHero';
+import { GlobalFeastBanner } from '@/components/home/GlobalFeastBanner';
 import { GlobalSanctuaryTicker } from '@/components/home/GlobalSanctuaryTicker';
 import { MorningSanctuaryRoutine } from '@/components/home/MorningSanctuaryRoutine';
 import { SanctuaryGateways } from '@/components/home/SanctuaryGateways';
 import { FaithJourneyRecap } from '@/components/home/FaithJourneyRecap';
+import { CatholicSanctuaryPathwaysStrip } from '@/components/home/CatholicSanctuaryPathwaysStrip';
 import { SponsoredEventsShowcase } from '@/components/home/SponsoredEventsShowcase';
 import { PerpetualAndSeasonalOfferings } from '@/components/home/PerpetualAndSeasonalOfferings';
 import { CompleteCatholicDirectory } from '@/components/home/CompleteCatholicDirectory';
@@ -42,6 +44,7 @@ async function LoggedOutHomePage() {
 
     return (
         <div className="flex flex-col min-h-screen bg-[#120E0A] text-[#FAF6EE] selection:bg-gold-500/30 selection:text-gold-200">
+            <GlobalFeastBanner />
             {/* 1. Candlelit Basilica Hero & Intention Selector */}
             <SanctuaryHero />
             <GlobalSanctuaryTicker />
@@ -49,6 +52,7 @@ async function LoggedOutHomePage() {
 
             {/* 2. 4 Gothic Arch Sacred Gateways */}
             <SanctuaryGateways />
+            <CatholicSanctuaryPathwaysStrip />
 
             {/* 3. Sponsored Online Prayer Events ("Presented By") */}
             <SponsoredEventsShowcase />

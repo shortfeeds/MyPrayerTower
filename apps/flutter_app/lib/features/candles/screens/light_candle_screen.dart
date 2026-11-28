@@ -33,6 +33,10 @@ class _LightCandleScreenState extends ConsumerState<LightCandleScreen> {
   bool _isAnonymous = false;
   bool _isProcessing = false;
   bool _paymentSuccessful = false;
+  String _mercyAddon = 'NONE'; // 'NONE' | 'MEAL_3' | 'ROSARY_5'
+
+  double get _mercyAddonPrice => _mercyAddon == 'MEAL_3' ? 3.0 : (_mercyAddon == 'ROSARY_5' ? 5.0 : 0.0);
+  double get _totalOfferingAmount => (selectedTier['price'] as double) + _mercyAddonPrice;
 
   final List<Map<String, dynamic>> _durations = [
     {
@@ -140,22 +144,24 @@ class _LightCandleScreenState extends ConsumerState<LightCandleScreen> {
       return;
     }
 
-    if (selectedTier['price'] == 0.0) {
+    if (_totalOfferingAmount == 0.0) {
       await _lightCandle();
     } else {
       final paymentService = ref.read(paymentServiceProvider);
       paymentService.startPayPalPayment(
         context: context,
-        amount: selectedTier['price'],
+        amount: _totalOfferingAmount,
         currency: 'USD',
-        description: 'Light Candle: ${selectedTier['label']}',
+        description: _mercyAddon == 'NONE'
+            ? 'Light Candle: ${selectedTier['label']}'
+            : 'Light Candle: ${selectedTier['label']} + Mercy Add-On',
         userEmail: _email.isNotEmpty ? _email : null,
         onSuccess: (transactionId) async {
           _paymentSuccessful = true;
           await ref
               .read(donationServiceProvider)
               .createDonationViaApi(
-                amount: selectedTier['price'],
+                amount: _totalOfferingAmount,
                 type: 'candle',
                 paymentId: transactionId,
                 intention: _intention,
@@ -800,6 +806,43 @@ class _LightCandleScreenState extends ConsumerState<LightCandleScreen> {
   Widget _buildActionButtons() {
     return Column(
       children: [
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF064E3B).withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Optional Works of Mercy Add-On',
+                style: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w700, color: const Color(0xFF6EE7B7)),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ChoiceChip(
+                    selected: _mercyAddon == 'MEAL_3',
+                    selectedColor: const Color(0xFF10B981),
+                    label: Text('+\$3 Meal for Parish Child', style: GoogleFonts.inter(fontSize: 11)),
+                    onSelected: (_) => setState(() => _mercyAddon = _mercyAddon == 'MEAL_3' ? 'NONE' : 'MEAL_3'),
+                  ),
+                  ChoiceChip(
+                    selected: _mercyAddon == 'ROSARY_5',
+                    selectedColor: const Color(0xFF10B981),
+                    label: Text('+\$5 Hospital Rosary', style: GoogleFonts.inter(fontSize: 11)),
+                    onSelected: (_) => setState(() => _mercyAddon = _mercyAddon == 'ROSARY_5' ? 'NONE' : 'ROSARY_5'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
         SizedBox(
           width: double.infinity,
           height: 56,

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPolicyPage() {
-    const lastUpdated = 'November 26, 2026';
+    const lastUpdated = 'November 28, 2026';
 
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -60,7 +60,7 @@ export default function PrivacyPolicyPage() {
                             <li><strong>Geographic Location:</strong> Approximate IP-derived location or device-level GPS coordinates (only when explicitly permitted) used solely to locate nearby Catholic churches and Mass schedules.</li>
                             <li><strong>Device Attributes:</strong> Hardware model, operating system version, browser type, and screen resolution.</li>
                             <li><strong>Usage Metrics:</strong> Liturgical pages accessed, scripture reading streaks, and devotional tool interaction logs.</li>
-                            <li><strong>Cookies & Local Storage:</strong> Secure session cookies, prayer bookmarks, and dark/light mode preference storage.</li>
+                            <li><strong>Cookies &amp; Local Storage:</strong> Secure session cookies, prayer bookmarks, Advent Wreath &amp; St. Andrew Novena progress, Almsgiving Jar logs, Remembrance Vault entries, Family Prayer Circle notes, and dark/light mode preference storage.</li>
                         </ul>
 
                         <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mt-6 mb-3">Biometrics & Audio Media (Mobile App)</h3>

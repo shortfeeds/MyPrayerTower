@@ -6,6 +6,7 @@ import { Sun, CheckCircle2, Flame, Share2, BookOpen, ArrowRight } from 'lucide-r
 
 export function MorningSanctuaryRoutine() {
     const [amenDone, setAmenDone] = useState(false);
+    const [priestPrayed, setPriestPrayed] = useState(false);
     const [streak, setStreak] = useState(1);
     const [shared, setShared] = useState(false);
 
@@ -118,6 +119,19 @@ export function MorningSanctuaryRoutine() {
                                     <span>{shared ? 'Copied!' : 'Share'}</span>
                                 </button>
                             </div>
+                            <button
+                                type="button"
+                                onClick={() => setPriestPrayed(true)}
+                                data-engagement="I Prayed for This"
+                                data-category="prayer"
+                                className={`px-4 py-2 rounded-xl border text-[11px] font-bold transition-all ${
+                                    priestPrayed
+                                        ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                                        : 'bg-white/5 hover:bg-white/10 border-gold-500/20 text-gold-200'
+                                }`}
+                            >
+                                {priestPrayed ? '✝ Prayed for Priests Today' : '✝ Pray 1 Hail Mary for Priests'}
+                            </button>
                         </div>
                     </div>
                 </div>

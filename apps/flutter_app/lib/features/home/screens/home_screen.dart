@@ -15,6 +15,7 @@ import '../../../core/widgets/premium_scaffold.dart';
 
 import '../widgets/sanctuary_hero_card.dart';
 import '../widgets/global_sanctuary_ticker.dart';
+import '../../../widgets/global_feast_banner.dart';
 import '../widgets/morning_sanctuary_card.dart';
 import '../widgets/sponsored_events_card.dart';
 import '../widgets/daily_reading_card.dart';
@@ -25,6 +26,7 @@ import '../widgets/home_features_grid.dart';
 import '../widgets/prayer_wall_preview.dart';
 import '../widgets/todays_grace_challenge.dart';
 import '../widgets/premium_home_header.dart';
+import '../../library/widgets/ask_catechism_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -72,7 +74,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
 
-            // 2b. Live Global Sanctuary Ticker
+            // 2b. Live Global Sanctuary Ticker & Feast Banner
+            const SliverToBoxAdapter(child: GlobalFeastBanner()),
             const SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
@@ -85,6 +88,159 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
                 child: MorningSanctuaryCard(),
+              ),
+            ),
+
+            // 2d. Interactive Sanctuary Tools (Lectio, Missal, Rosary Room, Ask CCC)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.bookOpen, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Lectio & Night Prayer'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/lectio-night'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.church, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Pew Missal (EN/LA)'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/pew-missal'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.users, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Family Rosary Room'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/rosary-room'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.search, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Ask Catechism'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => AskCatechismSheet.show(context),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.flame, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Holy Hour Adoration'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/adoration'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.sparkles, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Patron Saint Quiz'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/patron-saint-quiz'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.heartHandshake, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Charity & Guardians'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/charity'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.coins, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Almsgiving Jar'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/almsgiving'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.calendar, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Feast Reminders'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/feast-reminders'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.flame, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Remembrance Vault'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/remembrance-vault'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.bookOpen, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Catholic Classics'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/classics'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.users, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Prayer Circle'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/prayer-circle'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.sparkles, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Sacrament Prep'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/sacrament-companion'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.award, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Grace Milestones'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/milestones'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.church, size: 14, color: AppTheme.goldLight),
+                      label: const Text('School Mode'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/classroom-offering'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.heart, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Priest Blessings'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/priest-blessings'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.flame, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Advent Wreath'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/advent-wreath'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.sparkles, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Christmas Novena'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/christmas-novena'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.church, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Crèche & Epiphany'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/christmas-blessings'),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.music, size: 14, color: AppTheme.goldLight),
+                      label: const Text('Christmas Carols'),
+                      backgroundColor: AppTheme.marianNavySurface,
+                      labelStyle: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      onPressed: () => context.push('/christmas-carols'),
+                    ),
+                  ],
+                ),
               ),
             ),
 

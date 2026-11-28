@@ -73,7 +73,7 @@ export function UniversalOfferingModal({
 
     // Specific offering configurations (Free base tiers by default)
     const [candleDuration, setCandleDuration] = useState<'FREE' | '3_DAYS' | '7_DAYS' | '14_DAYS' | '30_DAYS'>('FREE');
-    const [massType, setMassType] = useState<'COMMUNITY' | 'SINGLE' | 'NOVENA_SERIES'>('COMMUNITY');
+    const [massType, setMassType] = useState<'COMMUNITY' | 'CHRISTMAS_ROLL' | 'SINGLE' | 'CHRISTMAS_OCTAVE' | 'NOVENA_SERIES' | 'PERPETUAL' | 'GREGORIAN'>('COMMUNITY');
     const [bouquetItems, setBouquetItems] = useState({
         masses: 0,
         rosaries: 2,
@@ -84,6 +84,7 @@ export function UniversalOfferingModal({
     // Step state: 1 = Form & options, 2 = PayPal payment, 3 = Completed with certificate
     const [step, setStep] = useState<1 | 2 | 3>(1);
     const [isCertOpen, setIsCertOpen] = useState(false);
+    const [mercyAddon, setMercyAddon] = useState<'NONE' | 'MEAL_3' | 'ROSARY_5'>('NONE');
 
     const isModalOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalOpen;
 
@@ -128,7 +129,9 @@ export function UniversalOfferingModal({
     };
 
     // Calculate dynamic price
-    const calculatePrice = (): number => {
+    const mercyAddonPrice = mercyAddon === 'MEAL_3' ? 3 : mercyAddon === 'ROSARY_5' ? 5 : 0;
+
+    const calculateBasePrice = (): number => {
         switch (activeTab) {
             case 'candle':
                 switch (candleDuration) {
@@ -140,7 +143,16 @@ export function UniversalOfferingModal({
                     default: return 5.99;
                 }
             case 'mass':
-                return massType === 'COMMUNITY' ? 0 : massType === 'SINGLE' ? 10.00 : 85.00;
+                switch (massType) {
+                    case 'COMMUNITY': return 0;
+                    case 'CHRISTMAS_ROLL': return 0;
+                    case 'SINGLE': return 10.00;
+                    case 'CHRISTMAS_OCTAVE': return 60.00;
+                    case 'NOVENA_SERIES': return 75.00;
+                    case 'PERPETUAL': return 100.00;
+                    case 'GREGORIAN': return 200.00;
+                    default: return 0;
+                }
             case 'bouquet':
                 // Prayers & Rosaries are always Free; optional Masses ($10) & Candles ($5)
                 return (bouquetItems.masses * 10) + (bouquetItems.candles * 5);
@@ -153,7 +165,7 @@ export function UniversalOfferingModal({
         }
     };
 
-    const price = calculatePrice();
+    const price = calculateBasePrice() + mercyAddonPrice;
 
     const handleProceedToPayment = () => {
         if (price === 0) {
@@ -195,7 +207,7 @@ export function UniversalOfferingModal({
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        offeringId: massType === 'NOVENA_SERIES' ? 'NOVENA' : 'REGULAR',
+                        offeringId: massType === 'NOVENA_SERIES' ? 'NOVENA' : massType === 'GREGORIAN' ? 'GREGORIAN' : massType === 'PERPETUAL' ? 'PERPETUAL' : 'REGULAR',
                         amount: Math.round(price * 100),
                         intention: intention || recipientName || 'Community Daily Mass Intention',
                         name: callerName,
@@ -408,46 +420,35 @@ export function UniversalOfferingModal({
                                         <label className="block text-xs font-bold uppercase tracking-wider text-purple-300">
                                             Mass Intention Selection
                                         </label>
-                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => setMassType('COMMUNITY')}
-                                                className={`p-3 rounded-2xl border text-left transition-all ${
-                                                    massType === 'COMMUNITY'
-                                                        ? 'border-amber-400 bg-amber-500/20 shadow-md'
-                                                        : 'border-white/10 bg-white/5'
-                                                }`}
-                                            >
-                                                <span className="block text-xs font-bold text-white">Community Mass</span>
-                                                <span className="text-[10px] text-amber-200/75 block mt-0.5">Daily parish prayer roll</span>
-                                                <span className="text-sm font-black text-amber-300 font-mono mt-1 block">Free</span>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setMassType('SINGLE')}
-                                                className={`p-3 rounded-2xl border text-left transition-all ${
-                                                    massType === 'SINGLE'
-                                                        ? 'border-purple-400 bg-purple-900/40 shadow-md'
-                                                        : 'border-white/10 bg-white/5'
-                                                }`}
-                                            >
-                                                <span className="block text-xs font-bold text-white">Single Holy Mass</span>
-                                                <span className="text-[10px] text-purple-200/70 block mt-0.5">Individual priest intention</span>
-                                                <span className="text-sm font-black text-purple-300 font-mono mt-1 block">$10.00</span>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setMassType('NOVENA_SERIES')}
-                                                className={`p-3 rounded-2xl border text-left transition-all ${
-                                                    massType === 'NOVENA_SERIES'
-                                                        ? 'border-purple-400 bg-purple-900/40 shadow-md'
-                                                        : 'border-white/10 bg-white/5'
-                                                }`}
-                                            >
-                                                <span className="block text-xs font-bold text-white">9-Day Novena</span>
-                                                <span className="text-[10px] text-purple-200/70 block mt-0.5">9 consecutive masses</span>
-                                                <span className="text-sm font-black text-purple-300 font-mono mt-1 block">$85.00</span>
-                                            </button>
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                            {[
+                                                { id: 'COMMUNITY', title: 'Community Mass', desc: 'Daily parish prayer roll', priceLabel: 'Free' },
+                                                { id: 'CHRISTMAS_ROLL', title: '12 Days Christmas Roll', desc: 'Free Christmas Mass roll', priceLabel: 'Free' },
+                                                { id: 'SINGLE', title: 'Single Holy Mass', desc: 'One personal Mass', priceLabel: '$10.00' },
+                                                { id: 'CHRISTMAS_OCTAVE', title: 'Christmas Octave', desc: '8 Days of Christmas Masses', priceLabel: '$60.00' },
+                                                { id: 'NOVENA_SERIES', title: '9-Day Novena', desc: '9 consecutive Masses', priceLabel: '$75.00' },
+                                                { id: 'PERPETUAL', title: 'Perpetual Mass', desc: 'Daily Mass forever', priceLabel: '$100.00' },
+                                                { id: 'GREGORIAN', title: 'Gregorian Masses', desc: '30 consecutive Masses', priceLabel: '$200.00' },
+                                            ].map(opt => (
+                                                <button
+                                                    key={opt.id}
+                                                    type="button"
+                                                    onClick={() => setMassType(opt.id as any)}
+                                                    className={`p-2.5 rounded-2xl border text-left transition-all ${
+                                                        massType === opt.id
+                                                            ? opt.id === 'COMMUNITY' || opt.id === 'CHRISTMAS_ROLL'
+                                                                ? 'border-amber-400 bg-amber-500/20 shadow-md'
+                                                                : 'border-purple-400 bg-purple-900/40 shadow-md'
+                                                            : 'border-white/10 bg-white/5 hover:border-purple-400/40'
+                                                    }`}
+                                                >
+                                                    <span className="block text-xs font-bold text-white">{opt.title}</span>
+                                                    <span className="text-[10px] text-purple-200/70 block mt-0.5">{opt.desc}</span>
+                                                    <span className={`text-sm font-black font-mono mt-1 block ${opt.id === 'COMMUNITY' || opt.id === 'CHRISTMAS_ROLL' ? 'text-amber-300' : 'text-purple-300'}`}>
+                                                        {opt.priceLabel}
+                                                    </span>
+                                                </button>
+                                            ))}
                                         </div>
                                     </div>
                                 )}
@@ -570,11 +571,34 @@ export function UniversalOfferingModal({
                                     </div>
                                 </div>
 
+                                {/* 1-Click Prayer + Mercy Charity Add-On */}
+                                <div className="p-3 rounded-2xl bg-emerald-950/35 border border-emerald-500/25 space-y-2">
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                                        Optional Works of Mercy Add-On
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                        <button
+                                            type="button"
+                                            onClick={() => setMercyAddon(m => m === 'MEAL_3' ? 'NONE' : 'MEAL_3')}
+                                            className={`p-2 rounded-xl border text-left transition-all ${mercyAddon === 'MEAL_3' ? 'border-emerald-400 bg-emerald-500/20 text-white' : 'border-white/10 bg-white/5 text-white/75'}`}
+                                        >
+                                            +$3 • 1 Warm Meal for Parish Child
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMercyAddon(m => m === 'ROSARY_5' ? 'NONE' : 'ROSARY_5')}
+                                            className={`p-2 rounded-xl border text-left transition-all ${mercyAddon === 'ROSARY_5' ? 'border-emerald-400 bg-emerald-500/20 text-white' : 'border-white/10 bg-white/5 text-white/75'}`}
+                                        >
+                                            +$5 • Blessed Rosary for Hospital
+                                        </button>
+                                    </div>
+                                </div>
+
                                 {/* Price Total & Action Button */}
                                 <div className="pt-4 mt-3 border-t border-white/10 space-y-2.5">
                                     <div className="flex items-center justify-between gap-4">
                                         <div>
-                                            <span className="text-[10px] uppercase font-bold text-white/50 block">Suggested Offering</span>
+                                            <span className="text-[10px] uppercase font-bold text-white/50 block">Offering</span>
                                             <span className="text-xl font-mono font-black text-amber-300">
                                                 {price === 0 ? 'Free' : `$${price.toFixed(2)} USD`}
                                             </span>

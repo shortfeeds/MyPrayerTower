@@ -180,6 +180,8 @@ export function Footer() {
                                 <li><Link href="/prayers" className="hover:text-gold-300 transition-colors">Prayer Library</Link></li>
                                 <li><Link href="/prayer-wall" className="hover:text-gold-300 transition-colors">Global Prayer Wall</Link></li>
                                 <li><Link href="/saints" className="hover:text-gold-300 transition-colors">Saints &amp; Feasts</Link></li>
+                                <li><Link href="/advent-wreath" className="hover:text-gold-300 transition-colors">Advent Wreath</Link></li>
+                                <li><Link href="/christmas-novena" className="hover:text-gold-300 transition-colors">Christmas Novena</Link></li>
                                 <li><Link href="/churches" className="hover:text-gold-300 transition-colors">Find a Parish</Link></li>
                             </ul>
                         </div>

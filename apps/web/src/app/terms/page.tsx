@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 };
 
 export default function TermsOfServicePage() {
-    const lastUpdated = 'November 26, 2026';
-    const effectiveDate = 'November 26, 2026';
+    const lastUpdated = 'November 28, 2026';
+    const effectiveDate = 'November 28, 2026';
 
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -49,7 +49,7 @@ export default function TermsOfServicePage() {
                             <li><strong>Non-Ecclesiastical Entity:</strong> MyPrayerTower is not a registered 501(c)(3) tax-exempt religious charity, trust, parish, or diocese. We do not directly administer sacramental rites or govern clergy.</li>
                             <li><strong>Commercial Service Facilitation:</strong> All user remittances—including Mass intention stipends, virtual candles, digital memorials, and devotional packages—are legally classified as <strong>commercial service export fees and digital platform facilitation charges</strong> under applicable online electronic services classifications (SAC code).</li>
                             <li><strong>Non-Tax-Deductible:</strong> Remittances are processed to honor partner clergy stipends and sustain global digital infrastructure. Payments represent consideration for cross-border spiritual coordination and information services, and are not tax-deductible charitable contributions.</li>
-                            <li><strong>100% Digital Delivery:</strong> All deliverables, including memorial chapels, spiritual bouquets, sleep stories, blessing certificates, and sanctuary vigils, are provided in 100% digital electronic form. No physical tangible merchandise or postal shipment is involved.</li>
+                            <li><strong>100% Digital Delivery:</strong> All deliverables, including memorial chapels, Star of Bethlehem plaques, spiritual bouquets, sleep stories, Advent &amp; Christmas devotional tools, and sanctuary vigils, are provided in 100% digital electronic form. No physical tangible merchandise or postal shipment is involved.</li>
                         </ul>
                         <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
                             We operate as a trusted <strong>technology intermediary</strong>, facilitating the reverent fulfillment of devotional requests by ordained partner clergy while delivering high-quality digital devotional tools to users worldwide.

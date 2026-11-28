@@ -209,7 +209,7 @@ class SettingsScreen extends ConsumerWidget {
             _SettingsTile(
               icon: LucideIcons.info,
               title: 'About My Prayer Tower',
-              subtitle: 'Version 1.2.0 (Build 44)',
+              subtitle: 'Version 1.2.1 (Build 45)',
               onTap: () => _showAboutDialog(context),
             ),
             _SettingsTile(
@@ -356,7 +356,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'Version 1.2.0 (Build 44)\nServing the global Catholic community since 2018.',
+                'Version 1.2.1 (Build 45)\nServing the global Catholic community since 2018.',
                 style: GoogleFonts.inter(color: Colors.white70),
               ),
               const SizedBox(height: 16),
