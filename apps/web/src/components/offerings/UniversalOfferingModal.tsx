@@ -84,7 +84,14 @@ export function UniversalOfferingModal({
     // Step state: 1 = Form & options, 2 = PayPal payment, 3 = Completed with certificate
     const [step, setStep] = useState<1 | 2 | 3>(1);
     const [isCertOpen, setIsCertOpen] = useState(false);
-    const [mercyAddon, setMercyAddon] = useState<'NONE' | 'MEAL_3' | 'ROSARY_5'>('NONE');
+    const [mercyAddons, setMercyAddons] = useState<string[]>([]);
+
+    const MERCY_OPTIONS = [
+        { id: 'MEAL_3', label: '+$3 • 1 Warm Meal for Parish Child', price: 3 },
+        { id: 'ROSARY_5', label: '+$5 • Blessed Rosary for Hospital', price: 5 },
+        { id: 'PRIEST_7', label: '+$7 • Support Rural Mission Priest', price: 7 },
+        { id: 'BIBLE_10', label: '+$10 • Catholic Bible for Prison / Elderly', price: 10 },
+    ];
 
     const isModalOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalOpen;
 
@@ -129,7 +136,9 @@ export function UniversalOfferingModal({
     };
 
     // Calculate dynamic price
-    const mercyAddonPrice = mercyAddon === 'MEAL_3' ? 3 : mercyAddon === 'ROSARY_5' ? 5 : 0;
+    const mercyAddonPrice = MERCY_OPTIONS
+        .filter(o => mercyAddons.includes(o.id))
+        .reduce((sum, o) => sum + o.price, 0);
 
     const calculateBasePrice = (): number => {
         switch (activeTab) {
@@ -571,26 +580,44 @@ export function UniversalOfferingModal({
                                     </div>
                                 </div>
 
-                                {/* 1-Click Prayer + Mercy Charity Add-On */}
+                                {/* Multi-Select Tick Works of Mercy Add-Ons */}
                                 <div className="p-3 rounded-2xl bg-emerald-950/35 border border-emerald-500/25 space-y-2">
                                     <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                                        Optional Works of Mercy Add-On
+                                        Optional Works of Mercy Add-Ons (Select Multiple)
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                                        <button
-                                            type="button"
-                                            onClick={() => setMercyAddon(m => m === 'MEAL_3' ? 'NONE' : 'MEAL_3')}
-                                            className={`p-2 rounded-xl border text-left transition-all ${mercyAddon === 'MEAL_3' ? 'border-emerald-400 bg-emerald-500/20 text-white' : 'border-white/10 bg-white/5 text-white/75'}`}
-                                        >
-                                            +$3 • 1 Warm Meal for Parish Child
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setMercyAddon(m => m === 'ROSARY_5' ? 'NONE' : 'ROSARY_5')}
-                                            className={`p-2 rounded-xl border text-left transition-all ${mercyAddon === 'ROSARY_5' ? 'border-emerald-400 bg-emerald-500/20 text-white' : 'border-white/10 bg-white/5 text-white/75'}`}
-                                        >
-                                            +$5 • Blessed Rosary for Hospital
-                                        </button>
+                                        {MERCY_OPTIONS.map(opt => {
+                                            const checked = mercyAddons.includes(opt.id);
+                                            return (
+                                                <button
+                                                    key={opt.id}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setMercyAddons(prev =>
+                                                            prev.includes(opt.id)
+                                                                ? prev.filter(x => x !== opt.id)
+                                                                : [...prev, opt.id]
+                                                        )
+                                                    }
+                                                    className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                                                        checked
+                                                            ? 'border-emerald-400 bg-emerald-500/20 text-white'
+                                                            : 'border-white/10 bg-white/5 text-white/75 hover:border-emerald-500/40'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                                                            checked
+                                                                ? 'bg-emerald-400 border-emerald-300 text-slate-950'
+                                                                : 'border-white/30 bg-black/20'
+                                                        }`}
+                                                    >
+                                                        {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                                                    </span>
+                                                    <span className="leading-snug">{opt.label}</span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
 

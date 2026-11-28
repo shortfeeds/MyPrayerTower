@@ -33,9 +33,18 @@ class _LightCandleScreenState extends ConsumerState<LightCandleScreen> {
   bool _isAnonymous = false;
   bool _isProcessing = false;
   bool _paymentSuccessful = false;
-  String _mercyAddon = 'NONE'; // 'NONE' | 'MEAL_3' | 'ROSARY_5'
+  final Set<String> _mercyAddons = {};
 
-  double get _mercyAddonPrice => _mercyAddon == 'MEAL_3' ? 3.0 : (_mercyAddon == 'ROSARY_5' ? 5.0 : 0.0);
+  static const List<(String, String, double)> _mercyOptions = [
+    ('MEAL_3', '+\$3 • 1 Warm Meal for Parish Child', 3.0),
+    ('ROSARY_5', '+\$5 • Blessed Rosary for Hospital', 5.0),
+    ('PRIEST_7', '+\$7 • Support Rural Mission Priest', 7.0),
+    ('BIBLE_10', '+\$10 • Catholic Bible for Prison / Elderly', 10.0),
+  ];
+
+  double get _mercyAddonPrice => _mercyOptions
+      .where((o) => _mercyAddons.contains(o.$1))
+      .fold<double>(0.0, (sum, o) => sum + o.$3);
   double get _totalOfferingAmount => (selectedTier['price'] as double) + _mercyAddonPrice;
 
   final List<Map<String, dynamic>> _durations = [
@@ -152,9 +161,9 @@ class _LightCandleScreenState extends ConsumerState<LightCandleScreen> {
         context: context,
         amount: _totalOfferingAmount,
         currency: 'USD',
-        description: _mercyAddon == 'NONE'
+        description: _mercyAddons.isEmpty
             ? 'Light Candle: ${selectedTier['label']}'
-            : 'Light Candle: ${selectedTier['label']} + Mercy Add-On',
+            : 'Light Candle: ${selectedTier['label']} + ${_mercyAddons.length} Mercy Add-On(s)',
         userEmail: _email.isNotEmpty ? _email : null,
         onSuccess: (transactionId) async {
           _paymentSuccessful = true;
@@ -818,28 +827,32 @@ class _LightCandleScreenState extends ConsumerState<LightCandleScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Optional Works of Mercy Add-On',
+                'Optional Works of Mercy Add-Ons (Select Multiple)',
                 style: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w700, color: const Color(0xFF6EE7B7)),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  ChoiceChip(
-                    selected: _mercyAddon == 'MEAL_3',
-                    selectedColor: const Color(0xFF10B981),
-                    label: Text('+\$3 Meal for Parish Child', style: GoogleFonts.inter(fontSize: 11)),
-                    onSelected: (_) => setState(() => _mercyAddon = _mercyAddon == 'MEAL_3' ? 'NONE' : 'MEAL_3'),
+              const SizedBox(height: 6),
+              ..._mercyOptions.map((opt) {
+                final checked = _mercyAddons.contains(opt.$1);
+                return CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  activeColor: const Color(0xFF10B981),
+                  checkColor: const Color(0xFF062E24),
+                  value: checked,
+                  title: Text(
+                    opt.$2,
+                    style: GoogleFonts.inter(fontSize: 12, color: Colors.white),
                   ),
-                  ChoiceChip(
-                    selected: _mercyAddon == 'ROSARY_5',
-                    selectedColor: const Color(0xFF10B981),
-                    label: Text('+\$5 Hospital Rosary', style: GoogleFonts.inter(fontSize: 11)),
-                    onSelected: (_) => setState(() => _mercyAddon = _mercyAddon == 'ROSARY_5' ? 'NONE' : 'ROSARY_5'),
-                  ),
-                ],
-              ),
+                  onChanged: (v) => setState(() {
+                    if (v == true) {
+                      _mercyAddons.add(opt.$1);
+                    } else {
+                      _mercyAddons.remove(opt.$1);
+                    }
+                  }),
+                );
+              }),
             ],
           ),
         ),
