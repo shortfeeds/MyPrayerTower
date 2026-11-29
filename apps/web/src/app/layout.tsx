@@ -257,15 +257,15 @@ export default function RootLayout({
                     <CustomerClickTracker />
                 </Suspense>
 
-                {/* Google tag (gtag.js) - lazyOnload preserves TBT while dataLayer safely buffers events */}
+                {/* Google tag (gtag.js) - afterInteractive ensures reliable source attribution */}
                 <Script
                     id="google-tag-manager"
-                    strategy="lazyOnload"
+                    strategy="afterInteractive"
                     src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
                 />
                 <Script
                     id="google-analytics-init"
-                    strategy="lazyOnload"
+                    strategy="afterInteractive"
                     dangerouslySetInnerHTML={{
                         __html: `
                             window.dataLayer = window.dataLayer || [];

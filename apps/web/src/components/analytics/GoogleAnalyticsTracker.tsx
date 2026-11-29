@@ -45,12 +45,11 @@ export function GoogleAnalyticsTracker() {
         const url = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : '');
         const currentTitle = document.title || 'MyPrayerTower - Catholic Sanctuary';
         
-        // Determine correct referrer:
-        // On first page load: use document.referrer (e.g. from Google, ChatGPT, Bing)
-        // On subsequent in-app page transitions: use the previous URL path
-        const referrer = previousPathRef.current 
-            ? `${window.location.origin}${previousPathRef.current}` 
-            : (initialReferrerRef.current || document.referrer || '(direct)');
+        // Only pass page_referrer when an actual external referrer or previous SPA route exists
+        const rawReferrer = previousPathRef.current
+            ? `${window.location.origin}${previousPathRef.current}`
+            : (initialReferrerRef.current || document.referrer || '');
+        const referrer = rawReferrer && rawReferrer !== '(direct)' ? rawReferrer : undefined;
 
         // Determine platform: TWA app vs PWA vs browser web
         const isTwa = typeof window !== 'undefined' && (document.referrer.includes('android-app://') || window.location.search.includes('source=twa'));
@@ -68,18 +67,30 @@ export function GoogleAnalyticsTracker() {
         }
 
         // Log page_view to GA4
-        window.gtag('event', 'page_view', {
+        const pageViewPayload: Record<string, any> = {
             page_location: window.location.href,
             page_path: url,
             page_title: currentTitle,
-            page_referrer: referrer,
             platform_type: platformType,
             app_mode: isTwa || isPwa ? 'app' : 'web',
             send_to: gaId,
-        });
+        };
+        if (referrer) {
+            pageViewPayload.page_referrer = referrer;
+        }
+        window.gtag('event', 'page_view', pageViewPayload);
+
+        // Fire explicit view_search_results on /search?q=...
+        const searchQuery = searchParams?.get('q')?.trim();
+        if (pathname === '/search' && searchQuery) {
+            window.gtag('event', 'view_search_results', {
+                search_term: searchQuery,
+                send_to: gaId,
+            });
+        }
 
         // Check if user arrived from an AI engine
-        const aiEngine = identifyAiReferrer(referrer);
+        const aiEngine = referrer ? identifyAiReferrer(referrer) : null;
         if (aiEngine) {
             window.gtag('event', 'ai_search_visit', {
                 ai_engine: aiEngine,

@@ -208,6 +208,15 @@ export function CustomerClickTracker() {
                         keepalive: true,
                     }).catch(() => {});
                 }
+
+                // Forward engagement-only events to GA4
+                if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+                    (window as any).gtag('event', 'sanctuary_engagement', {
+                        engagement_action: engagement.target,
+                        engagement_category: engagement.category,
+                        page_path: currentPath,
+                    });
+                }
             } catch (_) {}
         };
 
