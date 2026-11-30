@@ -12,10 +12,18 @@ interface OfferingCfg {
 
 interface SpecialRecord {
     id: string;
+    status?: 'ATTEMPTED' | 'COMPLETED';
     category: string;
     title: string;
     amountUsd: number;
     donor: string;
+    email?: string;
+    city?: string;
+    country?: string;
+    recipient?: string;
+    intention?: string;
+    mercyAddons?: string[];
+    language?: string;
     createdAt: string;
 }
 
@@ -220,20 +228,48 @@ export default function AdminFrontendControlPage() {
                     </div>
 
                     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                        <div className="px-5 py-3 border-b border-gray-200 font-bold text-sm text-gray-900">
-                            Recent Special Offerings &amp; Charity Ledger (Newest First)
+                        <div className="px-5 py-3 border-b border-gray-200 font-bold text-sm text-gray-900 flex items-center justify-between">
+                            <span>All Donations, Offerings &amp; Form Attempts (Newest First)</span>
+                            <span className="text-xs font-normal text-gray-500">
+                                {records.filter(r => r.status === 'ATTEMPTED').length} attempts · {records.filter(r => r.status !== 'ATTEMPTED').length} completed
+                            </span>
                         </div>
                         <div className="divide-y divide-gray-100">
                             {records.length === 0 ? (
-                                <div className="p-6 text-center text-xs text-gray-500">No special offerings recorded yet.</div>
+                                <div className="p-6 text-center text-xs text-gray-500">No offerings or form attempts recorded yet.</div>
                             ) : (
                                 records.map(r => (
-                                    <div key={r.id} className="px-5 py-3 flex items-center justify-between text-xs">
-                                        <div>
-                                            <div className="font-bold text-gray-900">{r.title}</div>
-                                            <div className="text-gray-500">{r.donor} • {r.category} • {new Date(r.createdAt).toLocaleDateString()}</div>
+                                    <div key={r.id} className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                                        <div className="space-y-0.5">
+                                            <div className="flex items-center gap-2">
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                                    r.status === 'ATTEMPTED'
+                                                        ? 'bg-amber-100 text-amber-800'
+                                                        : 'bg-emerald-100 text-emerald-800'
+                                                }`}>
+                                                    {r.status || 'COMPLETED'}
+                                                </span>
+                                                <span className="font-bold text-gray-900">{r.title}</span>
+                                            </div>
+                                            <div className="text-gray-600">
+                                                Donor: <strong>{r.donor}</strong>
+                                                {r.email ? ` • ${r.email}` : ''}
+                                                {r.country ? ` • Country: ${r.country}` : ''}
+                                                {r.language ? ` • Lang: ${r.language}` : ''}
+                                            </div>
+                                            {(r.recipient || r.intention) && (
+                                                <div className="text-gray-500">
+                                                    {r.recipient ? `For: ${r.recipient}` : ''}
+                                                    {r.recipient && r.intention ? ' — ' : ''}
+                                                    {r.intention ? `"${r.intention}"` : ''}
+                                                </div>
+                                            )}
+                                            <div className="text-[11px] text-gray-400">
+                                                {r.category} • {new Date(r.createdAt).toLocaleString()}
+                                                {r.mercyAddons?.length ? ` • Mercy Add-ons: ${r.mercyAddons.join(', ')}` : ''}
+                                            </div>
                                         </div>
-                                        <div className="font-mono font-bold text-emerald-700">${Number(r.amountUsd).toFixed(2)}</div>
+                                        <div className="font-mono font-bold text-emerald-700 shrink-0">${Number(r.amountUsd).toFixed(2)}</div>
                                     </div>
                                 ))
                             )}

@@ -198,7 +198,23 @@ export default function RemembranceVaultPage() {
                             <button
                                 type="button"
                                 disabled={!plaqueHonoree.trim() || !plaqueDonor.trim()}
-                                onClick={() => setPlaqueStep('pay')}
+                                onClick={() => {
+                                    fetch('/api/offerings/record', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            status: 'ATTEMPTED',
+                                            category: 'memorial',
+                                            title: `Star of Bethlehem / Memorial Plaque: ${plaqueHonoree.trim()}`,
+                                            amountUsd: plaqueTier,
+                                            donor: plaqueDonor.trim(),
+                                            country: plaqueCityCountry.trim() || undefined,
+                                            recipient: plaqueHonoree.trim(),
+                                            pageUrl: '/remembrance-vault',
+                                        }),
+                                    }).catch(() => {});
+                                    setPlaqueStep('pay');
+                                }}
                                 data-engagement="Star of Bethlehem Memorial"
                                 data-category="offering"
                                 className="w-full py-3 rounded-xl bg-gradient-to-r from-[#E8CA68] to-[#D4AF37] text-[#120E0A] font-extrabold text-sm disabled:opacity-50"

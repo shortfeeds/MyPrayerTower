@@ -176,16 +176,41 @@ export function UniversalOfferingModal({
 
     const price = calculateBasePrice() + mercyAddonPrice;
 
+    const recordOfferingDetails = (status: 'ATTEMPTED' | 'COMPLETED') => {
+        const lang = typeof document !== 'undefined' ? (document.documentElement.lang || navigator.language || 'en') : 'en';
+        fetch('/api/offerings/record', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                status,
+                category: activeTab,
+                title: activeTab === 'candle' ? `Candle (${candleDuration})` : activeTab === 'mass' ? `Mass (${massType})` : activeTab,
+                amountUsd: price,
+                donor: donorName || recipientName || 'Faithful Soul',
+                email: donorEmail || undefined,
+                city: donorCity || undefined,
+                country: donorCountry || undefined,
+                recipient: recipientName || undefined,
+                intention: intention || undefined,
+                mercyAddons,
+                pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/',
+                language: lang,
+            }),
+        }).catch(() => {});
+    };
+
     const handleProceedToPayment = () => {
         if (price === 0) {
             // Free offering (1-day candle or blessing), completes instantly!
             handleSuccess();
         } else {
+            recordOfferingDetails('ATTEMPTED');
             setStep(2);
         }
     };
 
     const handleSuccess = async (details?: any) => {
+        recordOfferingDetails('COMPLETED');
         const callerName = donorName || recipientName || 'Faithful Soul';
         const callerCity = donorCity.trim();
         const callerCountry = donorCountry.trim();

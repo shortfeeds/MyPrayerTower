@@ -60,7 +60,8 @@ export function AdminHeader({ user, onMenuClick }: AdminHeaderProps) {
     };
 
     return (
-        <header className="h-16 bg-white border-b border-gray-200/80 flex items-center justify-between px-4 md:px-8 sticky top-0 z-30 shadow-xs">
+        <header className="bg-white border-b border-gray-200/80 sticky top-0 z-30 shadow-xs">
+            <div className="h-16 flex items-center justify-between px-4 md:px-8">
             {/* Left Section */}
             <div className="flex items-center gap-3">
                 <button
@@ -70,6 +71,11 @@ export function AdminHeader({ user, onMenuClick }: AdminHeaderProps) {
                 >
                     <Menu className="w-5 h-5" />
                 </button>
+
+                <Link href="/admin" className="font-bold text-sm text-gray-900 tracking-tight flex items-center gap-1.5">
+                    <Shield className="w-4 h-4 text-amber-600" />
+                    <span>MyPrayerTower Admin</span>
+                </Link>
 
                 {/* Environment Badge */}
                 <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full text-[11px] font-semibold tracking-wide">
@@ -159,6 +165,28 @@ export function AdminHeader({ user, onMenuClick }: AdminHeaderProps) {
                     )}
                 </div>
             </div>
+            </div>
+
+            {/* Quick Admin Navigation Sub-Header */}
+            <nav className="px-4 md:px-8 py-2 bg-gray-50/90 border-t border-gray-100 flex items-center gap-2 overflow-x-auto text-xs">
+                {[
+                    { href: '/admin', label: 'Dashboard' },
+                    { href: '/admin/frontend-control', label: 'Frontend Control & Leads' },
+                    { href: '/admin/donations', label: 'Donations' },
+                    { href: '/admin/analytics', label: 'Analytics (Country/Lang)' },
+                    { href: '/admin/interactions', label: 'Customer Clicks' },
+                    { href: '/admin/christmas', label: 'Advent & Christmas' },
+                    { href: '/admin/feast-banner', label: 'Feast Banner' },
+                ].map(item => (
+                    <Link
+                        key={item.href}
+                        href={item.href}
+                        className="px-3 py-1 rounded-full bg-white border border-gray-200 text-gray-700 hover:border-amber-400 hover:text-amber-700 font-medium whitespace-nowrap transition-colors"
+                    >
+                        {item.label}
+                    </Link>
+                ))}
+            </nav>
         </header>
     );
 }

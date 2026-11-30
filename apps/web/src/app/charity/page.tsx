@@ -220,7 +220,23 @@ export default function CharityMissionsPage() {
                                 <button
                                     type="button"
                                     disabled={!donorName.trim()}
-                                    onClick={() => setStep('pay')}
+                                    onClick={() => {
+                                        fetch('/api/offerings/record', {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({
+                                                status: 'ATTEMPTED',
+                                                category: 'charity',
+                                                title: activeTitle,
+                                                amountUsd: amount,
+                                                donor: donorName.trim(),
+                                                city: donorCity.trim() || undefined,
+                                                country: donorCountry.trim() || undefined,
+                                                pageUrl: '/charity',
+                                            }),
+                                        }).catch(() => {});
+                                        setStep('pay');
+                                    }}
                                     className="w-full py-3 rounded-xl bg-gradient-to-r from-[#E8CA68] to-[#D4AF37] text-[#120E0A] font-extrabold text-sm disabled:opacity-50"
                                 >
                                     Proceed to Offering — ${amount}

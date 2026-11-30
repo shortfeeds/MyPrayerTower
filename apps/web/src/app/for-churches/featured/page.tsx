@@ -72,7 +72,23 @@ export default function FeaturedParishPage() {
                             <button
                                 type="button"
                                 disabled={!orgName.trim() || !cityCountry.trim()}
-                                onClick={() => setStep('pay')}
+                                onClick={() => {
+                                    fetch('/api/offerings/record', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            status: 'ATTEMPTED',
+                                            category: 'b2b',
+                                            title: `Featured Listing (${plan}): ${orgName.trim()}`,
+                                            amountUsd: price,
+                                            donor: orgName.trim(),
+                                            email: email.trim() || undefined,
+                                            country: cityCountry.trim(),
+                                            pageUrl: '/for-churches/featured',
+                                        }),
+                                    }).catch(() => {});
+                                    setStep('pay');
+                                }}
                                 className="w-full py-3 rounded-xl bg-gradient-to-r from-[#E8CA68] to-[#D4AF37] text-[#120E0A] font-extrabold text-sm disabled:opacity-50"
                             >
                                 Continue to Sponsorship — ${price}

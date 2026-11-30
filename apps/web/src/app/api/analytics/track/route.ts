@@ -11,9 +11,12 @@ export async function POST(req: NextRequest) {
                    req.headers.get('x-real-ip') || 
                    'unknown';
         const userAgent = req.headers.get('user-agent') || 'unknown';
-        const country = req.headers.get('cf-ipcountry') || 
+        const acceptLang = req.headers.get('accept-language')?.split(',')[0]?.trim() || 'en';
+        const regionFromLang = acceptLang.includes('-') ? acceptLang.split('-')[1]?.toUpperCase() : null;
+        const headerCountry = req.headers.get('cf-ipcountry') || 
                         req.headers.get('x-vercel-ip-country') || 
                         req.headers.get('x-country') || 
+                        regionFromLang ||
                         null;
 
         // Support array of events or single event payload
@@ -57,18 +60,21 @@ export async function POST(req: NextRequest) {
                     else platform = 'web';
                 }
 
+                const lang = e.language || e.metadata?.language || acceptLang;
+                const recordCountry = e.country || headerCountry;
+
                 return {
                     platform,
                     eventType,
                     target: String(target).slice(0, 200),
                     category: String(category).slice(0, 100),
                     path: path ? String(path).slice(0, 500) : null,
-                    metadata: e.metadata || e.parameters || null,
+                    metadata: { ...(e.metadata || e.parameters || {}), language: String(lang).slice(0, 20) },
                     clientId: e.clientId ? String(e.clientId).slice(0, 100) : null,
                     userId: e.userId ? String(e.userId).slice(0, 100) : null,
                     ipAddress: ip.slice(0, 60),
                     userAgent: userAgent.slice(0, 300),
-                    country: country ? country.slice(0, 10) : null,
+                    country: recordCountry ? String(recordCountry).slice(0, 10) : null,
                 };
             });
 

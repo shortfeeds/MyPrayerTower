@@ -269,6 +269,62 @@ async function RecentMetrics() {
     );
 }
 
+async function VisitorCountriesAndLanguages() {
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const rows = await (db as any).customerInteraction.findMany({
+        where: { createdAt: { gte: since } },
+        select: { country: true, metadata: true },
+        orderBy: { createdAt: 'desc' },
+        take: 1000,
+    }).catch(() => []);
+
+    const countryCounts: Record<string, number> = {};
+    const langCounts: Record<string, number> = {};
+
+    for (const r of rows) {
+        const c = (r.country || 'Unknown').toUpperCase();
+        countryCounts[c] = (countryCounts[c] || 0) + 1;
+        const lang = String((r.metadata as any)?.language || 'en').toLowerCase();
+        langCounts[lang] = (langCounts[lang] || 0) + 1;
+    }
+
+    const topCountries = Object.entries(countryCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const topLangs = Object.entries(langCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+    return (
+        <div className="grid lg:grid-cols-2 gap-6">
+            <div className="bg-white rounded-2xl border border-gray-100 p-6">
+                <h3 className="font-bold text-gray-900 mb-1">Visitor Countries (30d)</h3>
+                <p className="text-xs text-gray-500 mb-4">Captured from user interactions &amp; offerings</p>
+                <div className="space-y-2.5">
+                    {topCountries.length === 0 ? (
+                        <p className="text-xs text-gray-400">No country data recorded yet.</p>
+                    ) : topCountries.map(([country, count]) => (
+                        <div key={country} className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-gray-700">{country}</span>
+                            <span className="font-mono text-gray-500">{count}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-gray-100 p-6">
+                <h3 className="font-bold text-gray-900 mb-1">Website Languages Used (30d)</h3>
+                <p className="text-xs text-gray-500 mb-4">Browser locale &amp; Google Translate selection</p>
+                <div className="space-y-2.5">
+                    {topLangs.length === 0 ? (
+                        <p className="text-xs text-gray-400">No language data recorded yet.</p>
+                    ) : topLangs.map(([lang, count]) => (
+                        <div key={lang} className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-gray-700 uppercase">{lang}</span>
+                            <span className="font-mono text-gray-500">{count}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function AdminAnalyticsPage() {
     return (
         <div className="space-y-6">
@@ -311,6 +367,10 @@ export default function AdminAnalyticsPage() {
                     <RecentMetrics />
                 </Suspense>
             </div>
+
+            <Suspense fallback={<div className="h-56 bg-gray-100 rounded-2xl animate-pulse" />}>
+                <VisitorCountriesAndLanguages />
+            </Suspense>
         </div>
     );
 }

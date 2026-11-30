@@ -6,11 +6,19 @@ const KEY = 'recent_special_offerings';
 
 export interface SpecialOfferingRecord {
     id: string;
+    status: 'ATTEMPTED' | 'COMPLETED';
     category: string;
     title: string;
     amountUsd: number;
     donor: string;
-    details?: string;
+    email?: string;
+    city?: string;
+    country?: string;
+    recipient?: string;
+    intention?: string;
+    mercyAddons?: string[];
+    pageUrl?: string;
+    language?: string;
     createdAt: string;
 }
 
@@ -19,18 +27,20 @@ export async function GET() {
         const [record, interactions] = await Promise.all([
             db.systemSetting.findUnique({ where: { key: KEY } }).catch(() => null),
             (db as any).customerInteraction.groupBy({
-                by: ['elementName'],
+                by: ['target'],
                 where: { createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } },
                 _count: { id: true },
             }).catch(() => []),
         ]);
 
         const items: SpecialOfferingRecord[] = record?.value ? JSON.parse(record.value) : [];
-        const totalUsd = items.reduce((s, x) => s + (Number(x.amountUsd) || 0), 0);
+        const totalUsd = items
+            .filter(x => x.status !== 'ATTEMPTED')
+            .reduce((s, x) => s + (Number(x.amountUsd) || 0), 0);
         const featureCounts: Record<string, number> = {};
         if (Array.isArray(interactions)) {
             for (const row of interactions) {
-                if (row?.elementName) featureCounts[row.elementName] = row._count?.id || 0;
+                if (row?.target) featureCounts[row.target] = row._count?.id || 0;
             }
         }
         return NextResponse.json({ success: true, items, totalUsd, featureCounts });
@@ -42,19 +52,34 @@ export async function GET() {
 export async function POST(req: NextRequest) {
     try {
         const body = await req.json().catch(() => ({}));
+        const headerCountry =
+            req.headers.get('cf-ipcountry') ||
+            req.headers.get('x-vercel-ip-country') ||
+            req.headers.get('x-country') ||
+            '';
+        const acceptLang = req.headers.get('accept-language')?.split(',')[0]?.trim() || '';
+
         const entry: SpecialOfferingRecord = {
             id: `off_${Date.now()}`,
+            status: body.status === 'ATTEMPTED' ? 'ATTEMPTED' : 'COMPLETED',
             category: String(body.category || 'charity').trim(),
             title: String(body.title || 'Sanctuary Offering').trim(),
             amountUsd: Number(body.amountUsd || 0),
             donor: String(body.donor || 'Faithful Pilgrim').trim(),
-            details: body.details ? String(body.details).trim() : undefined,
+            email: body.email ? String(body.email).trim() : undefined,
+            city: body.city ? String(body.city).trim() : undefined,
+            country: (body.country ? String(body.country).trim() : headerCountry) || undefined,
+            recipient: body.recipient ? String(body.recipient).trim() : undefined,
+            intention: body.intention ? String(body.intention).trim() : undefined,
+            mercyAddons: Array.isArray(body.mercyAddons) ? body.mercyAddons : undefined,
+            pageUrl: body.pageUrl ? String(body.pageUrl).trim() : undefined,
+            language: (body.language ? String(body.language).trim() : acceptLang) || undefined,
             createdAt: new Date().toISOString(),
         };
 
         const existing = await db.systemSetting.findUnique({ where: { key: KEY } }).catch(() => null);
         const list: SpecialOfferingRecord[] = existing?.value ? JSON.parse(existing.value) : [];
-        const updated = [entry, ...list].slice(0, 200);
+        const updated = [entry, ...list].slice(0, 300);
 
         await db.systemSetting.upsert({
             where: { key: KEY },
@@ -64,9 +89,11 @@ export async function POST(req: NextRequest) {
 
         await (db as any).customerInteraction.create({
             data: {
-                elementName: entry.title,
-                category: entry.category,
-                pageUrl: '/admin/frontend-control',
+                target: `${entry.status === 'ATTEMPTED' ? 'Attempt' : 'Completed'}: ${entry.title}`.slice(0, 200),
+                category: entry.category.slice(0, 100),
+                path: entry.pageUrl || '/offerings',
+                country: (entry.country || headerCountry || null)?.slice(0, 10) || null,
+                metadata: { language: entry.language || 'en', amountUsd: entry.amountUsd },
             },
         }).catch(() => null);
 

@@ -190,11 +190,17 @@ export function CustomerClickTracker() {
                 }
                 lastClickRef.current = { target: engagement.target, time: now };
 
+                const googTransMatch = document.cookie.match(/(?:^|;\s*)googtrans=\/[a-z-]+\/([a-z-]+)/i);
+                const activeLang = googTransMatch?.[1] || document.documentElement.lang || navigator.language || 'en';
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+
                 const payload = JSON.stringify({
                     eventType: engagement.eventType,
                     target: engagement.target,
                     category: engagement.category,
                     path: currentPath,
+                    language: activeLang,
+                    metadata: { language: activeLang, timezone: tz },
                     platform: (window.location.search.includes('source=twa') || document.cookie.includes('is_twa=1')) ? 'android' : 'web',
                 });
 
