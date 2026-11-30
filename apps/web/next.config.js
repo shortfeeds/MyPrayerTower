@@ -316,6 +316,27 @@ const nextConfig = {
                 destination: '/cookies',
                 permanent: true,
             },
+            // Legacy WordPress directory / tag / listing redirects (fixes Search Console 404s)
+            {
+                source: '/listing/:path*',
+                destination: '/churches',
+                permanent: true,
+            },
+            {
+                source: '/list-tags/:path*',
+                destination: '/churches',
+                permanent: true,
+            },
+            {
+                source: '/tag/:path*',
+                destination: '/prayers',
+                permanent: true,
+            },
+            {
+                source: '/category/:path*',
+                destination: '/blog',
+                permanent: true,
+            },
             // Admin panel consolidation redirects
             {
                 source: '/admin/revenue',
