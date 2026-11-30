@@ -37,13 +37,20 @@ export async function GET() {
         const totalUsd = items
             .filter(x => x.status !== 'ATTEMPTED')
             .reduce((s, x) => s + (Number(x.amountUsd) || 0), 0);
+
+        const charityTotals: Record<string, number> = {};
+        for (const it of items) {
+            if (it.status !== 'ATTEMPTED' && it.title) {
+                charityTotals[it.title] = (charityTotals[it.title] || 0) + (Number(it.amountUsd) || 0);
+            }
+        }
         const featureCounts: Record<string, number> = {};
         if (Array.isArray(interactions)) {
             for (const row of interactions) {
                 if (row?.target) featureCounts[row.target] = row._count?.id || 0;
             }
         }
-        return NextResponse.json({ success: true, items, totalUsd, featureCounts });
+        return NextResponse.json({ success: true, items, totalUsd, charityTotals, featureCounts });
     } catch {
         return NextResponse.json({ success: true, items: [], totalUsd: 0, featureCounts: {} });
     }

@@ -22,12 +22,22 @@ export function GlobalSanctuaryTicker() {
     useEffect(() => {
         async function loadLiveTicker() {
             try {
-                const [offRes, spRes] = await Promise.all([
+                const [offRes, spRes, recRes] = await Promise.all([
                     fetch('/api/offerings/recent').then(r => r.ok ? r.json() : null).catch(() => null),
                     fetch('/api/events/sponsored').then(r => r.ok ? r.json() : null).catch(() => null),
+                    fetch('/api/offerings/record').then(r => r.ok ? r.json() : null).catch(() => null),
                 ]);
 
                 const live: TickerItem[] = [];
+                if (Array.isArray(recRes?.items)) {
+                    for (const it of recRes.items.filter((x: any) => x.status !== 'ATTEMPTED').slice(0, 4)) {
+                        const who = it.country ? `${it.donor} (${it.country})` : it.donor;
+                        live.push({
+                            id: `rec-${it.id}`,
+                            text: `${it.title} — ${who}`,
+                        });
+                    }
+                }
                 if (Array.isArray(spRes?.config?.recentSponsors)) {
                     for (const sp of spRes.config.recentSponsors.slice(0, 4)) {
                         const loc = [sp.city, sp.country].filter(Boolean).join(', ');

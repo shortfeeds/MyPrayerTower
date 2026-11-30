@@ -61,6 +61,10 @@ class AnalyticsService {
       final target = parameters?['target'] ?? parameters?['label'] ?? eventName;
       final category = parameters?['category'] ?? 'devotional';
 
+      final locale = PlatformDispatcher.instance.locale;
+      final lang = locale.languageCode;
+      final country = locale.countryCode ?? '';
+
       http.post(
         uri,
         headers: {'Content-Type': 'application/json'},
@@ -68,7 +72,9 @@ class AnalyticsService {
           'eventType': eventName.contains('click') ? 'click' : eventName,
           'target': target,
           'category': category,
-          'parameters': parameters ?? {},
+          'language': lang,
+          'country': country.isNotEmpty ? country : null,
+          'parameters': {...(parameters ?? {}), 'language': lang},
           'clientId': _clientId,
           'platform': 'android',
           'timestamp': DateTime.now().toIso8601String(),

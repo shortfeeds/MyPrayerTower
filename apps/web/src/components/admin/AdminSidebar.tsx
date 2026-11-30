@@ -108,6 +108,7 @@ export function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; setIsOpen
             defaultHref: '/admin',
             children: [
                 { name: 'Command Center', href: '/admin' },
+                { name: 'Automation & Cron Hub', href: '/admin/automation' },
                 { name: 'Full Frontend Control', href: '/admin/frontend-control' },
                 { name: 'Frontend Studio & Health', href: '/admin/frontend-studio' },
             ]

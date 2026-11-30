@@ -60,6 +60,11 @@ export default function RemembranceVaultPage() {
         if (!name.trim()) return;
         const next: LovedOne[] = [{ id: `lv_${Date.now()}`, name: name.trim(), date, note: note.trim() }, ...items];
         saveList(next);
+        fetch('/api/remembrance-vault', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name.trim(), date, note: note.trim(), remindersOn }),
+        }).catch(() => {});
         setName('');
     };
 

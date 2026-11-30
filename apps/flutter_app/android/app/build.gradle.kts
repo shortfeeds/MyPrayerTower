@@ -37,8 +37,8 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24 // Required by Google Play Automatic Protection (API 24+)
         targetSdk = 36
-        versionCode = 46
-        versionName = "1.2.2"
+        versionCode = 47
+        versionName = "1.2.3"
         // Required for core library desugaring
         multiDexEnabled = true
     }

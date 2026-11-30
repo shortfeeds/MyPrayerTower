@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Flame, Sparkles, CheckCircle2 } from 'lucide-react';
+import { resolveLiturgicalAutopilot } from '@/lib/liturgy/season-engine';
 
 const WEEKS = [
     {
@@ -36,7 +37,7 @@ const WEEKS = [
 
 export default function AdventWreathPage() {
     const [litWeeks, setLitWeeks] = useState<number[]>([1]);
-    const [selectedWeek, setSelectedWeek] = useState(1);
+    const [selectedWeek, setSelectedWeek] = useState(() => resolveLiturgicalAutopilot().adventWeek || 1);
 
     useEffect(() => {
         try {

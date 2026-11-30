@@ -171,6 +171,7 @@ export function AdminHeader({ user, onMenuClick }: AdminHeaderProps) {
             <nav className="px-4 md:px-8 py-2 bg-gray-50/90 border-t border-gray-100 flex items-center gap-2 overflow-x-auto text-xs">
                 {[
                     { href: '/admin', label: 'Dashboard' },
+                    { href: '/admin/automation', label: 'Automation Hub' },
                     { href: '/admin/frontend-control', label: 'Frontend Control & Leads' },
                     { href: '/admin/donations', label: 'Donations' },
                     { href: '/admin/analytics', label: 'Analytics (Country/Lang)' },

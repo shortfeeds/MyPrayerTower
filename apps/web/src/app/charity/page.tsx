@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Heart, ShieldCheck, Crown, X, Lock, CheckCircle2, Flame, Mic, Calendar } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
@@ -57,6 +57,16 @@ export default function CharityMissionsPage() {
     const [donorCity, setDonorCity] = useState('');
     const [donorCountry, setDonorCountry] = useState('');
     const [step, setStep] = useState<'form' | 'pay' | 'done'>('form');
+    const [liveTotals, setLiveTotals] = useState<Record<string, number>>({});
+
+    useEffect(() => {
+        fetch('/api/offerings/record')
+            .then(r => (r.ok ? r.json() : null))
+            .then(data => {
+                if (data?.charityTotals) setLiveTotals(data.charityTotals);
+            })
+            .catch(() => {});
+    }, []);
 
     const openGift = (title: string, defaultAmt: number) => {
         setActiveTitle(title);
@@ -81,7 +91,8 @@ export default function CharityMissionsPage() {
                 {/* Charity Campaigns */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {CHARITY_CAMPAIGNS.map(c => {
-                        const pct = Math.min(100, Math.round((c.raised / c.goal) * 100));
+                        const raised = c.raised + (liveTotals[c.title] || 0);
+                        const pct = Math.min(100, Math.round((raised / c.goal) * 100));
                         return (
                             <div key={c.id} className="rounded-3xl bg-[#18120D] border border-gold-500/30 p-6 flex flex-col justify-between space-y-5">
                                 <div className="space-y-3">
@@ -89,7 +100,7 @@ export default function CharityMissionsPage() {
                                     <p className="text-xs text-[#CFC5B4] leading-relaxed">{c.desc}</p>
                                     <div className="space-y-1.5 pt-1">
                                         <div className="flex justify-between text-[11px] font-bold text-gold-300">
-                                            <span>${c.raised.toLocaleString()} raised</span>
+                                            <span>${raised.toLocaleString()} raised</span>
                                             <span>Goal: ${c.goal.toLocaleString()}</span>
                                         </div>
                                         <div className="h-2 rounded-full bg-white/10 overflow-hidden">

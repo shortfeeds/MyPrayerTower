@@ -18,13 +18,23 @@ export default function PrayerCirclePage() {
     const [copied, setCopied] = useState(false);
 
     useEffect(() => {
+        let activeCircle = 'Our Family Prayer Circle';
         try {
             const params = new URLSearchParams(window.location.search);
             const c = params.get('circle');
-            if (c) setCircleName(c);
+            if (c) {
+                setCircleName(c);
+                activeCircle = c;
+            }
             const raw = JSON.parse(localStorage.getItem('mpt_family_circle') || '[]');
             if (Array.isArray(raw)) setItems(raw);
         } catch {}
+        fetch(`/api/prayer-circle?circle=${encodeURIComponent(activeCircle)}`)
+            .then(r => (r.ok ? r.json() : null))
+            .then(d => {
+                if (Array.isArray(d?.items) && d.items.length > 0) setItems(d.items);
+            })
+            .catch(() => {});
     }, []);
 
     const save = (next: CircleIntention[]) => {
@@ -41,6 +51,11 @@ export default function PrayerCirclePage() {
             ...items,
         ];
         save(next);
+        fetch('/api/prayer-circle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ circle: circleName, author: author.trim() || 'Family Member', text: intention.trim() }),
+        }).catch(() => {});
         setIntention('');
     };
 

@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Remote configuration service for app settings
@@ -73,10 +75,10 @@ class ConfigService {
     }
   }
 
-  /// Get feature flags from AppSettings
+  /// Get feature flags from AppSettings + live /api/frontend-config
   Future<Map<String, bool>> getFeatureFlags() async {
     final config = await getAppConfig();
-    return {
+    final flags = <String, bool>{
       'maintenance_mode': config.maintenanceMode,
       'registration_enabled': config.registrationEnabled,
       'prayer_wall_enabled': config.prayerWallEnabled,
@@ -103,6 +105,21 @@ class ConfigService {
       'quiz_enabled': config.quizEnabled,
       'saint_of_the_day_enabled': config.saintOfTheDayEnabled,
     };
+    try {
+      final res = await http
+          .get(Uri.parse('https://www.myprayertower.com/api/frontend-config'))
+          .timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final remoteFeatures = data['config']?['features'];
+        if (remoteFeatures is Map) {
+          remoteFeatures.forEach((k, v) {
+            if (v is bool) flags['route:$k'] = v;
+          });
+        }
+      }
+    } catch (_) {}
+    return flags;
   }
 }
 
