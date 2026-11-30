@@ -66,19 +66,28 @@ export function GoogleAnalyticsTracker() {
             };
         }
 
-        // Log page_view to GA4
-        const pageViewPayload: Record<string, any> = {
-            page_location: window.location.href,
-            page_path: url,
-            page_title: currentTitle,
+        // Set GA4 User Properties for Realtime & Audience segmentation
+        window.gtag('set', 'user_properties', {
             platform_type: platformType,
             app_mode: isTwa || isPwa ? 'app' : 'web',
-            send_to: gaId,
-        };
-        if (referrer) {
-            pageViewPayload.page_referrer = referrer;
+        });
+
+        // Initial page_view is sent natively by gtag('config', gaId) in layout.tsx with full source/UTM attribution.
+        // Send page_view here only on subsequent SPA route transitions.
+        if (previousPathRef.current) {
+            const pageViewPayload: Record<string, any> = {
+                page_location: window.location.href,
+                page_path: url,
+                page_title: currentTitle,
+                platform_type: platformType,
+                app_mode: isTwa || isPwa ? 'app' : 'web',
+                send_to: gaId,
+            };
+            if (referrer) {
+                pageViewPayload.page_referrer = referrer;
+            }
+            window.gtag('event', 'page_view', pageViewPayload);
         }
-        window.gtag('event', 'page_view', pageViewPayload);
 
         // Fire explicit view_search_results on /search?q=...
         const searchQuery = searchParams?.get('q')?.trim();
