@@ -271,6 +271,24 @@ export default function RootLayout({
                             window.dataLayer = window.dataLayer || [];
                             function gtag(){dataLayer.push(arguments);}
                             window.gtag = gtag;
+                            var storedConsent = null;
+                            try { storedConsent = localStorage.getItem('cookie-consent'); } catch (e) {}
+                            gtag('consent', 'default', {
+                                ad_storage: 'denied',
+                                ad_user_data: 'denied',
+                                ad_personalization: 'denied',
+                                analytics_storage: storedConsent === 'declined' ? 'denied' : 'granted',
+                                region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'],
+                                wait_for_update: 500
+                            });
+                            if (storedConsent === 'accepted') {
+                                gtag('consent', 'update', {
+                                    ad_storage: 'granted',
+                                    ad_user_data: 'granted',
+                                    ad_personalization: 'granted',
+                                    analytics_storage: 'granted'
+                                });
+                            }
                             gtag('js', new Date());
                             gtag('config', '${gaId}');
                         `,

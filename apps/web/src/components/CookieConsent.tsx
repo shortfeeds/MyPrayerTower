@@ -16,11 +16,27 @@ export function CookieConsent() {
 
     const handleAccept = () => {
         localStorage.setItem('cookie-consent', 'accepted');
+        if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+            (window as any).gtag('consent', 'update', {
+                ad_storage: 'granted',
+                ad_user_data: 'granted',
+                ad_personalization: 'granted',
+                analytics_storage: 'granted',
+            });
+        }
         setIsVisible(false);
     };
 
     const handleDecline = () => {
         localStorage.setItem('cookie-consent', 'declined');
+        if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+            (window as any).gtag('consent', 'update', {
+                ad_storage: 'denied',
+                ad_user_data: 'denied',
+                ad_personalization: 'denied',
+                analytics_storage: 'denied',
+            });
+        }
         setIsVisible(false);
     };
 
@@ -36,10 +52,19 @@ export function CookieConsent() {
                 <div className="flex items-center gap-2 text-xs text-white/80 leading-tight text-center sm:text-left">
                     <ShieldCheck className="w-4 h-4 text-gold-400 shrink-0 hidden sm:block" />
                     <span>
-                        We use cookies to maintain your spiritual sanctuary and prayer intentions. By continuing, you accept our{' '}
+                        We use cookies and analytics signals to maintain your sanctuary and measure reach. See our{' '}
                         <Link href="/privacy" className="text-gold-400 hover:text-gold-300 underline font-medium transition-colors">
                             Privacy Policy
-                        </Link>.
+                        </Link>{' '}
+                        and{' '}
+                        <a
+                            href="https://policies.google.com/technologies/partner-sites"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-gold-400 hover:text-gold-300 underline font-medium transition-colors"
+                        >
+                            How Google uses data
+                        </a>.
                     </span>
                 </div>
 

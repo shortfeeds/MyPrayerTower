@@ -203,6 +203,30 @@ export default function PrivacyPolicyPage() {
                         </p>
                     </section>
 
+                    {/* Google Analytics, Ads & EU User Consent Policy */}
+                    <section className="p-6 bg-blue-50/70 dark:bg-blue-950/20 rounded-xl border border-blue-200 dark:border-blue-900">
+                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">
+                            Google Analytics, Google Ads &amp; EEA / UK / Switzerland Consent
+                        </h2>
+                        <p className="text-gray-600 dark:text-gray-300 leading-relaxed mb-3">
+                            We use Google Analytics and linked Google Ads measurement signals to understand how visitors engage with MyPrayerTower and to share our Catholic devotional resources responsibly. For users in the European Economic Area (EEA), the United Kingdom, and Switzerland, ad storage, user data, and personalization signals remain disabled until you grant consent via our cookie banner.
+                        </p>
+                        <p className="text-gray-600 dark:text-gray-300 leading-relaxed mb-3">
+                            When linked with Google Ads, Google may process encrypted IP addresses and analytics signals collected from our properties for ads measurement and personalization in accordance with Google&apos;s EU User Consent Policy. You may accept, decline, or withdraw consent at any time by clearing your browser&apos;s site consent setting or using the cookie banner.
+                        </p>
+                        <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+                            Learn how Google processes end-user data:{' '}
+                            <a
+                                href="https://policies.google.com/technologies/partner-sites"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-sacred-600 dark:text-sacred-400 underline"
+                            >
+                                How Google uses information from sites or apps that use our services
+                            </a>
+                        </p>
+                    </section>
+
                     {/* Contact Privacy Officer */}
                     <section>
                         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
