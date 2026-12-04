@@ -37,15 +37,12 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24 // Required by Google Play Automatic Protection (API 24+)
         targetSdk = 36
-        versionCode = 47
-        versionName = "1.2.3"
+        versionCode = 48
+        versionName = "1.2.4"
         // Required for core library desugaring
         multiDexEnabled = true
-    }
-
-    packaging {
-        jniLibs {
-            keepDebugSymbols.add("**/*.so")
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
