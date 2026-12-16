@@ -30,7 +30,7 @@ export interface Prayer {
     userId?: string;
 }
 
-const categories = ['All', 'Health', 'Family', 'Work', 'Finances', 'Relationships', 'Grief', 'Thanksgiving', 'Spiritual', 'World', 'Other'];
+const categories = ['All', 'Health', 'Family', 'Work', 'Education', 'Finances', 'Relationships', 'Grief', 'Thanksgiving', 'Spiritual', 'World', 'Other'];
 
 // ... (Keep SAMPLE_PRAYERS and COUNTRIES) ...
 
@@ -193,26 +193,16 @@ export default function PrayerWallClient({ initialPrayers, currentUserId }: { in
     const handlePray = async (prayerId: string) => {
         if (prayedIds.has(prayerId)) return;
 
-        const prayer = prayers.find(p => p.id === prayerId);
-        if (prayer) {
-            triggerSacredMoment('prayer');
-        }
-
-        // 1. SACRED PAUSE - Start
+        // 1. Single clean Stillness Overlay
         setIsPrayingId(prayerId);
         setStillnessStage('lifting');
 
-        // Wait... (The Sacred Pause)
-        await new Promise(resolve => setTimeout(resolve, 2500));
+        const minWait = new Promise(resolve => setTimeout(resolve, 900));
+        const apiCall = (!prayerId.startsWith('sample-') && !prayerId.startsWith('s-'))
+            ? prayForRequest(prayerId)
+            : Promise.resolve({ success: true });
 
-        // 2. ASSURANCE
-        setStillnessStage('offered');
-        await new Promise(resolve => setTimeout(resolve, 2000));
-
-        // 3. COMPLETE
-        setIsPrayingId(null);
-
-        // Immediately update UI
+        // Optimistically update UI immediately
         setPrayedIds(prev => new Set(Array.from(prev).concat([prayerId])));
         setPrayers(current =>
             current.map(p =>
@@ -220,26 +210,28 @@ export default function PrayerWallClient({ initialPrayers, currentUserId }: { in
             )
         );
 
-        // Show sacred completion modal (optional post-flow)
-        setPrayerCompleteOpen(true);
+        const [_, result] = await Promise.all([minWait, apiCall]);
 
-        // Only call API for non-sample prayers
-        if (!prayerId.startsWith('sample-') && !prayerId.startsWith('s-')) {
-            const result = await prayForRequest(prayerId);
-            if (!result.success) {
-                // Revert on failure
-                setPrayedIds(prev => {
-                    const newSet = new Set(prev);
-                    newSet.delete(prayerId);
-                    return newSet;
-                });
-                setPrayers(current =>
-                    current.map(p =>
-                        p.id === prayerId ? { ...p, prayerCount: p.prayerCount - 1 } : p
-                    )
-                );
-            }
+        if (!result.success) {
+            setIsPrayingId(null);
+            // Revert on failure
+            setPrayedIds(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(prayerId);
+                return newSet;
+            });
+            setPrayers(current =>
+                current.map(p =>
+                    p.id === prayerId ? { ...p, prayerCount: p.prayerCount - 1 } : p
+                )
+            );
+            return;
         }
+
+        // 2. Brief assurance then close (no stacked modals)
+        setStillnessStage('offered');
+        await new Promise(resolve => setTimeout(resolve, 800));
+        setIsPrayingId(null);
     };
 
     // Called when user clicks "Amen" in the modal
@@ -324,8 +316,8 @@ export default function PrayerWallClient({ initialPrayers, currentUserId }: { in
         setIsPrayingId('submitting');
         setStillnessStage('lifting');
 
-        // Wait at least 2.5s for the pause, and also run the API call
-        const minWait = new Promise(resolve => setTimeout(resolve, 2500));
+        // Wait at least 800ms for the pause, and also run the API call
+        const minWait = new Promise(resolve => setTimeout(resolve, 800));
         const apiCall = submitPrayerRequest(null, formData);
 
         try {
@@ -336,11 +328,16 @@ export default function PrayerWallClient({ initialPrayers, currentUserId }: { in
                 // 2. ASSURANCE
                 setStillnessStage('offered');
 
-                await new Promise(resolve => setTimeout(resolve, 2000));
+                if (result.prayer) {
+                    setPrayers(prev => [result.prayer as Prayer, ...prev]);
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 900));
 
                 setIsPrayingId(null);
+                setIsSubmitting(false);
+                setPrayerContent('');
                 setShowSubmitModal(false);
-                window.location.reload();
             } else {
                 setIsPrayingId(null);
                 setIsSubmitting(false);
@@ -497,7 +494,9 @@ export default function PrayerWallClient({ initialPrayers, currentUserId }: { in
                                         <div className="mt-auto">
                                             <div className="flex flex-wrap items-center gap-2 text-xs text-gray-400 font-light mb-4 border-t border-gray-50 pt-3">
                                                 <span className="font-semibold text-gray-600">
-                                                    {prayer.user ? `${prayer.user.firstName} ${prayer.user.lastName?.charAt(0)}.` : 'Anonymous'}
+                                                    {prayer.user
+                                                        ? [prayer.user.firstName, prayer.user.lastName ? `${prayer.user.lastName.charAt(0)}.` : null].filter(Boolean).join(' ')
+                                                        : 'Anonymous'}
                                                 </span>
                                                 {prayer.country && (
                                                     <>

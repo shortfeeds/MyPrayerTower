@@ -198,7 +198,7 @@ export async function submitPrayerRequest(prevState: any, formData: FormData) {
         const user = await getUserFromCookie();
         const guestId = user ? null : await getGuestId(true);
 
-        const validCategories = ['HEALTH', 'FAMILY', 'WORK', 'FINANCES', 'RELATIONSHIPS', 'GRIEF', 'THANKSGIVING', 'SPIRITUAL', 'WORLD', 'OTHER'];
+        const validCategories = ['HEALTH', 'FAMILY', 'WORK', 'EDUCATION', 'FINANCES', 'RELATIONSHIPS', 'GRIEF', 'THANKSGIVING', 'SPIRITUAL', 'WORLD', 'OTHER'];
         const upperCat = category.toUpperCase();
         const categoryEnum = validCategories.includes(upperCat) ? upperCat : 'OTHER';
 
@@ -214,7 +214,7 @@ export async function submitPrayerRequest(prevState: any, formData: FormData) {
             ? `Held for review: ${spamCheck.reason || moderation.reason || 'Borderline content'}`
             : 'Auto-moderated: Approved (Clean Intention)';
 
-        await prisma.prayerRequest.create({
+        const created = await prisma.prayerRequest.create({
             data: {
                 id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
                 content,
@@ -232,6 +232,15 @@ export async function submitPrayerRequest(prevState: any, formData: FormData) {
                 moderatedAt: needsManualReview ? null : new Date(),
                 moderatedBy: needsManualReview ? null : 'SYSTEM_AUTO_MODERATOR',
                 updatedAt: new Date(),
+            },
+            include: {
+                user: {
+                    select: {
+                        firstName: true,
+                        lastName: true,
+                        avatarUrl: true,
+                    }
+                }
             }
         });
 
@@ -239,14 +248,36 @@ export async function submitPrayerRequest(prevState: any, formData: FormData) {
         revalidatePath('/admin/cms/prayers');
 
         if (!needsManualReview) {
-            await notifyIndexNow('/prayer-wall');
+            void notifyIndexNow('/prayer-wall').catch(() => {});
         }
+
+        const isAnon = created.isAnonymous || created.visibility === 'ANONYMOUS';
+        const resolvedUser = isAnon
+            ? null
+            : created.user
+                ? created.user
+                : created.authorName
+                    ? { firstName: created.authorName, lastName: null, avatarUrl: null }
+                    : null;
 
         return {
             success: true,
             message: needsManualReview
                 ? 'Your prayer request has been received and queued for review.'
-                : 'Your prayer intention has been placed on the Sacred Altar.'
+                : 'Your prayer intention has been placed on the Sacred Altar.',
+            prayer: visibilityEnum === 'PRIVATE' ? undefined : {
+                id: created.id,
+                content: created.content,
+                category: created.category.charAt(0) + created.category.slice(1).toLowerCase(),
+                visibility: created.visibility.toLowerCase(),
+                user: resolvedUser,
+                country: created.authorCountry || undefined,
+                prayerCount: 0,
+                createdAt: created.createdAt,
+                isAnswered: false,
+                status: created.status,
+                userId: created.userId || undefined,
+            }
         };
 
     } catch (error) {
