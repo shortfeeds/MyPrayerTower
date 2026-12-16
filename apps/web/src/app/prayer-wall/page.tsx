@@ -1,9 +1,14 @@
 import { getPrayerRequests } from '@/app/actions/prayer';
+import { getUserFromCookie } from '@/lib/auth';
 import PrayerWallClient from '@/components/features/PrayerWallClient';
 
-export default async function PrayerWallPage() {
-    // Fetch initial prayers (first page)
-    const { prayers } = await getPrayerRequests(1, 10);
+export const dynamic = 'force-dynamic';
 
-    return <PrayerWallClient initialPrayers={prayers} currentUserId="user_abc123" />;
+export default async function PrayerWallPage() {
+    const [{ prayers }, user] = await Promise.all([
+        getPrayerRequests(1, 20),
+        getUserFromCookie(),
+    ]);
+
+    return <PrayerWallClient initialPrayers={prayers} currentUserId={user?.id} />;
 }

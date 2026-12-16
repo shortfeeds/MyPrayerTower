@@ -1,12 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@mpt/database';
+import { db } from '@/lib/db';
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';
+import { signUserSessionToken, USER_SESSION_COOKIE } from '@/lib/auth';
+import { checkRateLimit, getClientIp } from '@/lib/spam-protection';
 
-const prisma = new PrismaClient();
+const prisma = db;
 
 export async function POST(request: NextRequest) {
     try {
+        const ip = getClientIp(request);
+        const rateLimit = checkRateLimit(ip, 'auth_login', 10, 600);
+        if (!rateLimit.allowed) {
+            return NextResponse.json(
+                { success: false, message: 'Too many login attempts. Please wait a few minutes.' },
+                { status: 429 }
+            );
+        }
+
         const { email, password } = await request.json();
 
         if (!email || !password) {
@@ -49,12 +60,19 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Create session token
-        const sessionToken = crypto.randomUUID();
+        // Create signed JWT session token for Server Actions & API routes
+        const sessionToken = await signUserSessionToken(user);
         const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
 
-        // Store session (you can also use a Session table in database)
         const cookieStore = await cookies();
+        cookieStore.set(USER_SESSION_COOKIE, sessionToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            expires: expiresAt,
+            path: '/',
+        });
+
         cookieStore.set('auth-token', sessionToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',

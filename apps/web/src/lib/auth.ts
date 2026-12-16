@@ -1,10 +1,30 @@
 import { cookies } from 'next/headers';
-import { jwtVerify } from 'jose';
+import { jwtVerify, SignJWT } from 'jose';
 import { db } from '@/lib/db';
 
 const JWT_SECRET = new TextEncoder().encode(
     process.env.JWT_SECRET || 'default-secret-key-change-this-in-prod'
 );
+
+export const USER_SESSION_COOKIE = 'user_session';
+
+export async function signUserSessionToken(user: {
+    id: string;
+    email: string;
+    firstName?: string | null;
+    displayName?: string | null;
+}): Promise<string> {
+    return new SignJWT({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName ?? null,
+        displayName: user.displayName ?? null,
+    })
+        .setProtectedHeader({ alg: 'HS256' })
+        .setIssuedAt()
+        .setExpirationTime('30d')
+        .sign(JWT_SECRET);
+}
 
 export interface UserSession {
     id: string;

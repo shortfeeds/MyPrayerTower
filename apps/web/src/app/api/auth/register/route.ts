@@ -1,13 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@mpt/database';
+import { db } from '@/lib/db';
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import { signUserSessionToken, USER_SESSION_COOKIE } from '@/lib/auth';
+import { checkRateLimit, getClientIp, isDisposableEmail } from '@/lib/spam-protection';
 
-const prisma = new PrismaClient();
+const prisma = db;
 
 export async function POST(request: NextRequest) {
     try {
+        const ip = getClientIp(request);
+        const rateLimit = checkRateLimit(ip, 'auth_register', 5, 900);
+        if (!rateLimit.allowed) {
+            return NextResponse.json(
+                { success: false, message: 'Too many registration attempts. Please try again later.' },
+                { status: 429 }
+            );
+        }
+
         const body = await request.json();
         const { email, password, firstName, lastName, displayName, name } = body;
 
@@ -19,6 +30,12 @@ export async function POST(request: NextRequest) {
         }
 
         const normalizedEmail = email.toLowerCase().trim();
+        if (isDisposableEmail(normalizedEmail)) {
+            return NextResponse.json(
+                { success: false, message: 'Disposable email addresses are not permitted' },
+                { status: 400 }
+            );
+        }
 
         // Check if user already exists
         const existing = await prisma.user.findUnique({
@@ -67,11 +84,18 @@ export async function POST(request: NextRequest) {
             }
         });
 
-        const sessionToken = crypto.randomUUID();
+        const sessionToken = await signUserSessionToken(user);
         const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
 
         try {
             const cookieStore = await cookies();
+            cookieStore.set(USER_SESSION_COOKIE, sessionToken, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'lax',
+                expires: expiresAt,
+                path: '/',
+            });
             cookieStore.set('auth-token', sessionToken, {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',

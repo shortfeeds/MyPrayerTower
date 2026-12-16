@@ -15,6 +15,7 @@ const SPAM_REGEX = new RegExp(
 
 export type ModerationResult = {
     isValid: boolean;
+    needsReview?: boolean;
     reason?: string;
     isSpam: boolean;
     hasProfanity: boolean;
@@ -63,8 +64,23 @@ export function moderateContent(text: string): ModerationResult {
         };
     }
 
+    // 4. Excessive ALL-CAPS or unusually long submission -> hold for manual review
+    const lettersOnly = text.replace(/[^a-zA-Z]/g, '');
+    const upperCount = (text.match(/[A-Z]/g) || []).length;
+    const isAllCaps = lettersOnly.length >= 20 && upperCount / lettersOnly.length > 0.75;
+    if (isAllCaps || text.length > 1000) {
+        return {
+            isValid: true,
+            needsReview: true,
+            reason: isAllCaps ? 'Excessive uppercase text held for review.' : 'Long submission held for review.',
+            isSpam: false,
+            hasProfanity: false
+        };
+    }
+
     return {
         isValid: true,
+        needsReview: false,
         isSpam: false,
         hasProfanity: false
     };

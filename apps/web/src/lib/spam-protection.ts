@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import crypto from 'crypto';
 
 /**
  * Universal Spam Protection Engine for MyPrayerTower
@@ -35,15 +36,24 @@ const DISPOSABLE_EMAIL_DOMAINS = new Set([
     'mohmal.com', 'throwawaymail.com', 'crazymailing.com', 'mytemp.email'
 ]);
 
-// Spam trigger keywords commonly targeted at contact forms
+// Spam trigger keywords commonly targeted at contact forms & religious communities
 const SPAM_KEYWORDS = [
     'viagra', 'cialis', 'levitra', 'xanax', 'pharmacy without',
-    'casino', 'crypto', 'cryptocurrency', 'bitcoin', 'usdt', 'forex trading',
+    'casino', 'crypto', 'cryptocurrency', 'bitcoin', 'usdt', 'ethereum', 'forex trading',
     'seo ranking', 'backlinks', 'guest post', 'traffic to your website',
     'domain authority', 'web traffic', 'increase sales', 'ranking on google',
     'whatsapp marketing', 'bulk email', 'telegram bot', 'investment opportunity',
     'earn money fast', 'passive income', 'sugar daddy', 'escort', 'dating site',
-    'xxx', 'porn', 'adult webcam', 'onlyfans'
+    'xxx', 'porn', 'adult webcam', 'onlyfans',
+    'cashapp', 'cash app', 'venmo', 'zelle', 'paypal.me', 'western union',
+    'moneygram', 'wire transfer', 'bank account', 'routing number',
+    'dm me', 'inbox me', 'text me on', 'reach me on', 'wa.me/', 't.me/'
+];
+
+// Borderline solicitation / review-worthy keywords (held as PENDING, not auto-published)
+const REVIEW_KEYWORDS = [
+    'donate to me', 'send money', 'need money', 'financial help', 'pay my rent',
+    'loan', 'grant', 'lottery', 'inheritance', 'whatsapp', 'telegram', 'gofundme'
 ];
 
 /**
@@ -60,6 +70,19 @@ export function getClientIp(request: Request | NextRequest): string {
     const cfConnectingIp = headers.get('cf-connecting-ip');
     if (cfConnectingIp) return cfConnectingIp.trim();
     return '127.0.0.1';
+}
+
+/**
+ * Extract and hash client IP from Next.js Headers object (for Server Actions)
+ */
+export function getClientIpHash(headersList: Headers): { ip: string; ipHash: string } {
+    const cfIp = headersList.get('cf-connecting-ip');
+    const forwarded = headersList.get('x-forwarded-for');
+    const realIp = headersList.get('x-real-ip');
+    const ip = (cfIp || forwarded?.split(',')[0] || realIp || '127.0.0.1').trim();
+    const secret = process.env.JWT_SECRET || 'mpt-ip-salt';
+    const ipHash = crypto.createHmac('sha256', secret).update(ip).digest('hex').slice(0, 32);
+    return { ip, ipHash };
 }
 
 /**
@@ -183,12 +206,13 @@ export interface SpamInspectionInput {
 
 export interface SpamInspectionResult {
     isSpam: boolean;
+    needsReview: boolean;
     reason?: string;
-    score: number; // 0 = clean, 100 = blatant spam
+    score: number; // 0 = clean, 15-39 = hold for review, 40+ = blatant spam/scam
 }
 
 /**
- * Deep inspection of form fields for spam markers
+ * Deep inspection of form fields for spam & scam markers
  */
 export function inspectSpamContent(input: SpamInspectionInput): SpamInspectionResult {
     let score = 0;
@@ -201,11 +225,20 @@ export function inspectSpamContent(input: SpamInspectionInput): SpamInspectionRe
         input.message || ''
     ].join(' ').toLowerCase();
 
-    // 1. Check for spam trigger keywords
+    // 1. Check for blatant spam/scam trigger keywords
     for (const keyword of SPAM_KEYWORDS) {
         if (fullText.includes(keyword)) {
-            score += 40;
-            reasons.push(`Contains commercial or promotional spam keyword: "${keyword}"`);
+            score += 45;
+            reasons.push(`Contains commercial/scam keyword: "${keyword}"`);
+            break;
+        }
+    }
+
+    // 1b. Borderline solicitation / review keywords -> hold for PENDING review
+    for (const keyword of REVIEW_KEYWORDS) {
+        if (fullText.includes(keyword)) {
+            score += 20;
+            reasons.push(`Contains solicitation/contact keyword for review: "${keyword}"`);
             break;
         }
     }
@@ -216,18 +249,28 @@ export function inspectSpamContent(input: SpamInspectionInput): SpamInspectionRe
         reasons.push('Disposable email addresses are not accepted');
     }
 
-    // 3. Link density check in message & subject
-    const urlMatches = fullText.match(/https?:\/\/|www\./gi) || [];
+    // 3. Link & obfuscated URL check
+    const urlMatches = fullText.match(/https?:\/\/|www\.|bit\.ly|tinyurl\.com|t\.me\/|wa\.me\//gi) || [];
+    const obfuscatedUrl = /\b[a-z0-9-]+\s*(\.|dot)\s*(com|net|org|xyz|info|io|co)\b/i.test(fullText);
     if (input.subject && (input.subject.includes('http://') || input.subject.includes('https://') || input.subject.includes('www.'))) {
         score += 50;
         reasons.push('Links are not allowed in the subject line');
     }
-    if (urlMatches.length > 2) {
-        score += 40;
-        reasons.push('Excessive links detected in submission');
+    if (urlMatches.length >= 1 || obfuscatedUrl) {
+        score += 45;
+        reasons.push('External links are not allowed');
     }
 
-    // 4. Repeated character gibberish check (e.g. "aaaaaa", "11111111", "asdfghjkl")
+    // 3b. Phone number or email address inside prayer/message body (scam/phishing vector)
+    const messageOnly = (input.message || '').toLowerCase();
+    const hasEmailInBody = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(messageOnly);
+    const hasPhoneInBody = /(\+?\d[\d\s\-().]{7,}\d)/.test(messageOnly);
+    if (hasEmailInBody || hasPhoneInBody) {
+        score += 25;
+        reasons.push('Contains phone number or email address — held for review');
+    }
+
+    // 4. Repeated character gibberish check (e.g. "aaaaaa", "11111111")
     if (/(.)\1{6,}/.test(fullText)) {
         score += 30;
         reasons.push('Repeated character sequence detected');
@@ -241,12 +284,13 @@ export function inspectSpamContent(input: SpamInspectionInput): SpamInspectionRe
 
     // 6. Name containing URL or email
     if (input.name && (input.name.includes('http') || input.name.includes('.com') || input.name.includes('@'))) {
-        score += 35;
+        score += 40;
         reasons.push('Name field contains web address or email');
     }
 
     return {
         isSpam: score >= 40,
+        needsReview: score >= 15 && score < 40,
         score,
         reason: reasons[0]
     };

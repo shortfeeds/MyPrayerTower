@@ -107,7 +107,7 @@ function PrayerWallSearchParamsHandler({
 }
 
 export default function PrayerWallClient({ initialPrayers, currentUserId }: { initialPrayers: Prayer[], currentUserId?: string }) {
-    const [prayers, setPrayers] = useState<Prayer[]>([...SAMPLE_PRAYERS, ...initialPrayers]);
+    const [prayers, setPrayers] = useState<Prayer[]>([...initialPrayers, ...SAMPLE_PRAYERS]);
     const [selectedCategory, setSelectedCategory] = useState('All');
     // ... (Keep existing state)
     const [showSubmitModal, setShowSubmitModal] = useState(false);
@@ -283,8 +283,8 @@ export default function PrayerWallClient({ initialPrayers, currentUserId }: { in
 
     const submitReport = async (details: string) => {
         if (!reportingPrayerId) return;
-        await reportPrayer(reportingPrayerId, details);
-        alert("Thank you. We have received your report and will review it.");
+        const result = await reportPrayer(reportingPrayerId, details);
+        alert(result?.message || "Thank you. We have received your report and will review it.");
         setReportingPrayerId(null);
     }
 
@@ -814,7 +814,7 @@ export default function PrayerWallClient({ initialPrayers, currentUserId }: { in
                             </form>
 
                             <p className="text-xs text-gray-500 text-center mt-4">
-                                All prayer requests are reviewed by our team before publishing.
+                                Protected by automated safety screening. Clean prayers publish immediately.
                             </p>
                         </div>
                     </div>

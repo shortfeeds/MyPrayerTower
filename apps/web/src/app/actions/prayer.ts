@@ -2,14 +2,47 @@
 
 import { db } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import { cookies, headers } from 'next/headers';
 import { z } from 'zod';
 import { getUserFromCookie } from '@/lib/auth';
 import { notifyIndexNow } from '@/lib/indexnow';
 import { moderateContent } from '@/lib/moderation';
-import { validateHoneypot, validateTimeTrap, inspectSpamContent } from '@/lib/spam-protection';
+import {
+    validateHoneypot,
+    validateTimeTrap,
+    inspectSpamContent,
+    checkRateLimit,
+    getClientIpHash,
+} from '@/lib/spam-protection';
 
 // Alias db to prisma for compatibility
 const prisma = db;
+
+const GUEST_COOKIE_NAME = 'mpt_guest_id';
+
+async function getGuestId(createIfMissing = false): Promise<string | null> {
+    const cookieStore = await cookies();
+    const existing = cookieStore.get(GUEST_COOKIE_NAME)?.value;
+    if (existing) return existing;
+    if (!createIfMissing) return null;
+
+    const newGuestId = typeof crypto !== 'undefined' && crypto.randomUUID
+        ? `guest_${crypto.randomUUID()}`
+        : `guest_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+    try {
+        cookieStore.set(GUEST_COOKIE_NAME, newGuestId, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 60 * 60 * 24 * 365, // 1 year
+            path: '/',
+        });
+    } catch {
+        // Ignore if called in a read-only context
+    }
+    return newGuestId;
+}
 
 // Schemas
 const createPrayerSchema = z.object({
@@ -22,18 +55,26 @@ const createPrayerSchema = z.object({
 export async function getPrayerRequests(page = 1, limit = 10, category?: string) {
     try {
         const offset = (page - 1) * limit;
+        const [user, guestId] = await Promise.all([
+            getUserFromCookie(),
+            getGuestId(false),
+        ]);
 
-        const whereClause: any = {
+        const visibilityAndStatus: any = {
             visibility: { not: 'PRIVATE' },
-            status: { not: 'REJECTED' }, // Show PENDING for now for immediate feedback, or filter to APPROVED
+            OR: [
+                { status: 'APPROVED' },
+                ...(user?.id ? [{ status: 'PENDING', userId: user.id }] : []),
+                ...(guestId ? [{ status: 'PENDING', guestId }] : []),
+            ],
         };
 
         if (category && category !== 'All') {
-            whereClause.category = category.toUpperCase();
+            visibilityAndStatus.category = category.toUpperCase();
         }
 
         const prayers = await prisma.prayerRequest.findMany({
-            where: whereClause,
+            where: visibilityAndStatus,
             include: {
                 user: { // relation name is lowercase
                     select: {
@@ -53,17 +94,30 @@ export async function getPrayerRequests(page = 1, limit = 10, category?: string)
 
         // Transform for frontend
         return {
-            prayers: prayers.map(p => ({
-                id: p.id,
-                content: p.content,
-                category: p.category.charAt(0) + p.category.slice(1).toLowerCase(),
-                visibility: p.visibility.toLowerCase(),
-                user: p.isAnonymous ? null : p.user, // Use p.user
-                prayerCount: p.prayerCount + (p._count?.prayerActions || 0), // Use p._count.prayerActions
-                createdAt: p.createdAt,
-                isAnswered: p.isAnswered,
-                status: p.status,
-            })),
+            prayers: prayers.map(p => {
+                const isAnon = p.isAnonymous || p.visibility === 'ANONYMOUS';
+                const resolvedUser = isAnon
+                    ? null
+                    : p.user
+                        ? p.user
+                        : p.authorName
+                            ? { firstName: p.authorName, lastName: null, avatarUrl: null }
+                            : null;
+
+                return {
+                    id: p.id,
+                    content: p.content,
+                    category: p.category.charAt(0) + p.category.slice(1).toLowerCase(),
+                    visibility: p.visibility.toLowerCase(),
+                    user: resolvedUser,
+                    country: p.authorCountry || undefined,
+                    prayerCount: p.prayerCount + (p._count?.prayerActions || 0),
+                    createdAt: p.createdAt,
+                    isAnswered: p.isAnswered,
+                    status: p.status,
+                    userId: p.userId || undefined,
+                };
+            }),
             hasMore: prayers.length === limit
         };
 
@@ -75,11 +129,20 @@ export async function getPrayerRequests(page = 1, limit = 10, category?: string)
 
 export async function submitPrayerRequest(prevState: any, formData: FormData) {
     try {
-        const content = formData.get('content') as string;
-        const category = formData.get('category') as string;
-        const visibility = formData.get('visibility') as string;
+        const content = ((formData.get('content') as string) || '').trim();
+        const category = ((formData.get('category') as string) || 'OTHER').trim();
+        const visibility = ((formData.get('visibility') as string) || 'PUBLIC').trim();
+        const firstName = ((formData.get('firstName') as string) || '').trim().slice(0, 60);
+        const country = ((formData.get('country') as string) || '').trim().slice(0, 60);
 
-        // 1. Anti-Spam: Honeypot check
+        if (content.length < 5) {
+            return { success: false, message: 'Prayer request must be at least 5 characters.' };
+        }
+        if (content.length > 2000) {
+            return { success: false, message: 'Prayer request must be under 2,000 characters.' };
+        }
+
+        // 1. Anti-Spam: Honeypot check (silent drop)
         const honeypot = formData.get('website') as string;
         const honeypotSecondary = formData.get('website_url') as string;
         if (!validateHoneypot(honeypot, honeypotSecondary)) {
@@ -91,63 +154,99 @@ export async function submitPrayerRequest(prevState: any, formData: FormData) {
         const timeToken = formData.get('_f_time') as string;
         if (timeToken && !validateTimeTrap(timeToken, 2.0)) {
             console.warn('[SPAM SHIELD] Prayer request sub-human submission speed');
-            return { success: false, message: 'Submission too rapid. Please try again.' };
+            return { success: false, message: 'Submission too rapid. Please take a moment and try again.' };
         }
 
-        // 3. Anti-Spam: Keyword and promotional link inspection
-        const spamCheck = inspectSpamContent({ message: content });
+        // 3. IP & Guest Rate Limiting (protect against floods/scam bots)
+        const headersList = await headers();
+        const { ip, ipHash } = getClientIpHash(headersList);
+        const rateLimit = checkRateLimit(ip, 'prayer_submit', 3, 900); // max 3 per 15 min per IP
+        if (!rateLimit.allowed) {
+            return {
+                success: false,
+                message: 'Too many prayer submissions from your connection. Please wait a few minutes before submitting another.'
+            };
+        }
+
+        // 4. Anti-Spam & Scam Inspection
+        const spamCheck = inspectSpamContent({ name: firstName, message: content });
         if (spamCheck.isSpam) {
-            return { success: false, message: spamCheck.reason || 'Content rejected as promotional or spam.' };
+            console.warn('[SPAM SHIELD] Deleted/blocked spam prayer:', spamCheck.reason);
+            return { success: false, message: spamCheck.reason || 'Content rejected as promotional or scam.' };
         }
 
-        // 4. Content Moderation (profanity & link filtering)
+        // 5. Content Moderation (profanity & link filtering)
         const moderation = moderateContent(content);
         if (!moderation.isValid) {
             return { success: false, message: moderation.reason || 'Content rejected.' };
         }
 
-        const user = await getUserFromCookie();
-        if (!user) {
-            return { success: false, message: 'You must be logged in to post a prayer request.' };
+        // 6. Duplicate submission check (block copy-paste spam bursts within 24h)
+        const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const duplicate = await prisma.prayerRequest.findFirst({
+            where: {
+                content: { equals: content, mode: 'insensitive' },
+                createdAt: { gte: oneDayAgo },
+            },
+            select: { id: true }
+        });
+        if (duplicate) {
+            return { success: false, message: 'This prayer intention was already submitted recently.' };
         }
-        const userId = user.id;
 
-        // Convert category to uppercase enum
-        const categoryEnum = category.toUpperCase();
-        const visibilityEnum = visibility.toUpperCase();
+        // Identify logged-in user OR assign/read persistent guest cookie
+        const user = await getUserFromCookie();
+        const guestId = user ? null : await getGuestId(true);
 
-        // Auto-approve reverent intentions that pass all spam & toxicity filters
-        const isAutoApproved = moderation.isValid && !spamCheck.isSpam;
-        const status = isAutoApproved ? 'APPROVED' : 'PENDING';
-        const moderationNotes = isAutoApproved
-            ? 'Auto-moderated: Approved (Reverent Catholic Intention)'
-            : 'Auto-moderated: Flagged for manual review';
+        const validCategories = ['HEALTH', 'FAMILY', 'WORK', 'FINANCES', 'RELATIONSHIPS', 'GRIEF', 'THANKSGIVING', 'SPIRITUAL', 'WORLD', 'OTHER'];
+        const upperCat = category.toUpperCase();
+        const categoryEnum = validCategories.includes(upperCat) ? upperCat : 'OTHER';
 
-        const prayer = await prisma.prayerRequest.create({
+        const validVisibilities = ['PUBLIC', 'ANONYMOUS', 'PRIVATE'];
+        const upperVis = visibility.toUpperCase();
+        const visibilityEnum = validVisibilities.includes(upperVis) ? upperVis : 'PUBLIC';
+
+        // Careful auto-publish: only auto-approve when completely clean (score === 0, no review flags).
+        // Borderline / flagged items go to PENDING for Admin CMS review.
+        const needsManualReview = spamCheck.needsReview || moderation.needsReview || spamCheck.score > 0;
+        const status = needsManualReview ? 'PENDING' : 'APPROVED';
+        const moderationNotes = needsManualReview
+            ? `Held for review: ${spamCheck.reason || moderation.reason || 'Borderline content'}`
+            : 'Auto-moderated: Approved (Clean Intention)';
+
+        await prisma.prayerRequest.create({
             data: {
-                id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+                id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
                 content,
                 category: categoryEnum as any,
                 visibility: visibilityEnum as any,
-                userId: userId,
+                isAnonymous: visibilityEnum === 'ANONYMOUS',
+                userId: user?.id ?? null,
+                authorName: user ? null : (firstName || 'Faithful Friend'),
+                authorCountry: country || null,
+                guestId,
+                ipHash,
+                spamScore: spamCheck.score,
                 status: status as any,
                 moderationNotes,
-                moderatedAt: new Date(),
-                moderatedBy: 'SYSTEM_AUTO_MODERATOR',
+                moderatedAt: needsManualReview ? null : new Date(),
+                moderatedBy: needsManualReview ? null : 'SYSTEM_AUTO_MODERATOR',
                 updatedAt: new Date(),
             }
         });
 
         revalidatePath('/prayer-wall');
+        revalidatePath('/admin/cms/prayers');
 
-        // Auto-notify search engines of new content
-        await notifyIndexNow('/prayer-wall');
+        if (!needsManualReview) {
+            await notifyIndexNow('/prayer-wall');
+        }
 
         return {
             success: true,
-            message: isAutoApproved
-                ? 'Your prayer intention has been placed on the Sacred Altar.'
-                : 'Prayer request submitted for review!'
+            message: needsManualReview
+                ? 'Your prayer request has been received and queued for review.'
+                : 'Your prayer intention has been placed on the Sacred Altar.'
         };
 
     } catch (error) {
@@ -159,43 +258,49 @@ export async function submitPrayerRequest(prevState: any, formData: FormData) {
 export async function prayForRequest(prayerId: string) {
     try {
         const user = await getUserFromCookie();
-        if (!user) {
-            return { success: false, message: 'Please login to pray.' };
+        const guestId = user ? null : await getGuestId(true);
+        if (!user && !guestId) {
+            return { success: false, message: 'Unable to record prayer.' };
         }
-        const userId = user.id;
 
-        // Check if already prayed (uniqueness constraint)
-        const existing = await prisma.prayerAction.findUnique({
-            where: {
-                prayerRequestId_userId: {
-                    prayerRequestId: prayerId,
-                    userId
-                }
-            }
-        });
+        // Check if already prayed (uniqueness constraint per user or guest cookie)
+        const existing = user
+            ? await prisma.prayerAction.findUnique({
+                where: { prayerRequestId_userId: { prayerRequestId: prayerId, userId: user.id } }
+            })
+            : await prisma.prayerAction.findUnique({
+                where: { prayerRequestId_guestId: { prayerRequestId: prayerId, guestId: guestId! } }
+            });
 
         if (existing) {
             return { success: false, message: 'You already prayed for this.' };
         }
 
-        await prisma.$transaction([
+        const tx: any[] = [
             prisma.prayerAction.create({
                 data: {
-                    id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+                    id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
                     prayerRequestId: prayerId,
-                    userId
+                    userId: user?.id ?? null,
+                    guestId,
                 }
             }),
             prisma.prayerRequest.update({
                 where: { id: prayerId },
                 data: { prayerCount: { increment: 1 } }
             }),
-            // Increment user streak?
-            prisma.user.update({
-                where: { id: userId },
-                data: { streakCount: { increment: 1 } }
-            })
-        ]);
+        ];
+
+        if (user) {
+            tx.push(
+                prisma.user.update({
+                    where: { id: user.id },
+                    data: { streakCount: { increment: 1 } }
+                })
+            );
+        }
+
+        await prisma.$transaction(tx);
 
         revalidatePath('/prayer-wall');
         return { success: true };
@@ -241,11 +346,15 @@ export async function markPrayerAnswered(prayerId: string) {
 
 export async function reportPrayer(prayerId: string, reason: string) {
     try {
-        const user = await getUserFromCookie();
-        if (!user) {
-            return { success: false, message: 'Please login to report.' };
+        const headersList = await headers();
+        const { ip } = getClientIpHash(headersList);
+        const rateLimit = checkRateLimit(ip, 'prayer_report', 5, 600);
+        if (!rateLimit.allowed) {
+            return { success: false, message: 'Too many reports submitted. Please try again later.' };
         }
-        const userId = user.id;
+
+        const user = await getUserFromCookie();
+        const guestId = user ? null : await getGuestId(true);
 
         const validReasons = ['SPAM', 'HARASSMENT', 'INAPPROPRIATE_CONTENT', 'IMPERSONATION', 'MALICIOUS_LINKS', 'OTHER'];
         const reasonEnum = validReasons.includes(reason) ? reason : 'OTHER';
@@ -256,14 +365,18 @@ export async function reportPrayer(prayerId: string, reason: string) {
                 status: 'PENDING',
                 targetType: 'PRAYER_REQUEST',
                 targetId: prayerId,
-                reporterId: userId,
+                reporterId: user?.id ?? null,
+                reporterGuestId: guestId,
                 description: `Reported for ${reason}`,
             }
         });
 
+        revalidatePath('/admin/reports');
+        revalidatePath('/admin/moderation');
         return { success: true, message: 'Report submitted for review' };
     } catch (error) {
         console.error('Error reporting:', error);
+        return { success: false, message: 'Failed to submit report.' };
     }
 }
 

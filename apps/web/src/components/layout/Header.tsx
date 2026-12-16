@@ -272,7 +272,7 @@ export function Header() {
                                     <span>Support</span>
                                 </Link>
 
-                                {isAuthenticated ? (
+                                {isAuthenticated && (
                                     <div className="flex items-center gap-2">
                                         <NotificationCenter />
                                         <Link
@@ -281,21 +281,6 @@ export function Header() {
                                         >
                                             <User className="w-3.5 h-3.5 text-gold-400" />
                                             <span>My Sanctuary</span>
-                                        </Link>
-                                    </div>
-                                ) : (
-                                    <div className="flex items-center gap-2">
-                                        <Link
-                                            href="/login"
-                                            className="h-8 px-3 inline-flex items-center text-xs font-medium text-white/80 hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors focus:outline-none"
-                                        >
-                                            Sign In
-                                        </Link>
-                                        <Link
-                                            href="/register"
-                                            className="h-8 px-3.5 inline-flex items-center bg-gradient-to-r from-gold-400 to-amber-500 hover:from-gold-300 hover:to-amber-400 text-sacred-950 text-xs font-bold rounded-full shadow-sm hover:shadow-gold-500/20 active:scale-95 transition-all focus:outline-none"
-                                        >
-                                            Join
                                         </Link>
                                     </div>
                                 )}
@@ -364,24 +349,7 @@ export function Header() {
                 {/* Content */}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4">
                     {/* Primary CTA */}
-                    {!isAuthenticated ? (
-                        <div className="grid grid-cols-2 gap-2">
-                            <Link
-                                href="/login"
-                                onClick={() => setIsMenuOpen(false)}
-                                className="py-2.5 text-center text-xs font-semibold text-white/90 hover:text-white rounded-xl bg-white/[0.06] border border-white/10 transition-colors"
-                            >
-                                Sign In
-                            </Link>
-                            <Link
-                                href="/register"
-                                onClick={() => setIsMenuOpen(false)}
-                                className="py-2.5 text-center text-xs font-bold text-sacred-950 rounded-xl bg-gradient-to-r from-gold-400 to-amber-500 shadow-sm"
-                            >
-                                Join Free
-                            </Link>
-                        </div>
-                    ) : (
+                    {isAuthenticated && (
                         <Link
                             href="/journey"
                             onClick={() => setIsMenuOpen(false)}

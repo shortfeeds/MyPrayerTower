@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getAdminPrayerRequests, updatePrayerStatus, type AdminPrayerRequest } from '@/app/actions/admin/prayers';
+import { getAdminPrayerRequests, updatePrayerStatus, deletePrayerRequest, type AdminPrayerRequest } from '@/app/actions/admin/prayers';
 import { format } from 'date-fns';
-import { Search, Filter, CheckCircle, XCircle, Eye, AlertCircle, Loader2 } from 'lucide-react';
+import { Search, CheckCircle, XCircle, Trash2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function PrayersCMSPage() {
@@ -37,10 +37,22 @@ export default function PrayersCMSPage() {
         try {
             await updatePrayerStatus(id, newStatus);
             toast.success(`Prayer ${newStatus.toLowerCase()}`);
-            // Optimistic update or reload
             loadData();
         } catch (error) {
             toast.error('Failed to update status');
+        } finally {
+            setProcessingId(null);
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        setProcessingId(id);
+        try {
+            await deletePrayerRequest(id);
+            toast.success('Prayer deleted');
+            loadData();
+        } catch (error) {
+            toast.error('Failed to delete prayer');
         } finally {
             setProcessingId(null);
         }
@@ -127,9 +139,21 @@ export default function PrayersCMSPage() {
                                         <div className="text-xs text-gray-400 mt-2">
                                             {format(new Date(prayer.createdAt), 'MMM d, yyyy • h:mm a')} • {prayer.visibility}
                                         </div>
+                                        {prayer.moderationNotes && (
+                                            <div className="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded mt-1.5 inline-block">
+                                                {prayer.moderationNotes}{prayer.spamScore > 0 ? ` (Score: ${prayer.spamScore})` : ''}
+                                            </div>
+                                        )}
                                     </td>
                                     <td className="px-6 py-4 text-sm">
-                                        <div className="font-medium text-gray-900">{prayer.userName}</div>
+                                        <div className="flex items-center gap-1.5 font-medium text-gray-900">
+                                            <span>{prayer.userName}</span>
+                                            {prayer.isGuest && (
+                                                <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-gray-100 text-gray-600 rounded">
+                                                    Guest
+                                                </span>
+                                            )}
+                                        </div>
                                         <div className="text-gray-500">{prayer.userEmail}</div>
                                     </td>
                                     <td className="px-6 py-4">
@@ -142,34 +166,34 @@ export default function PrayersCMSPage() {
                                     </td>
                                     <td className="px-6 py-4 text-right">
                                         <div className="flex justify-end gap-2">
-                                            {prayer.status === 'PENDING' && (
-                                                <>
-                                                    <button
-                                                        onClick={() => handleStatusUpdate(prayer.id, 'APPROVED')}
-                                                        disabled={processingId === prayer.id}
-                                                        className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50"
-                                                        title="Approve"
-                                                    >
-                                                        {processingId === prayer.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle className="w-5 h-5" />}
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleStatusUpdate(prayer.id, 'REJECTED')}
-                                                        disabled={processingId === prayer.id}
-                                                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                                                        title="Reject"
-                                                    >
-                                                        {processingId === prayer.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <XCircle className="w-5 h-5" />}
-                                                    </button>
-                                                </>
-                                            )}
-                                            {prayer.status !== 'PENDING' && (
+                                            {prayer.status !== 'APPROVED' && (
                                                 <button
-                                                    className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
-                                                    title="View Details"
+                                                    onClick={() => handleStatusUpdate(prayer.id, 'APPROVED')}
+                                                    disabled={processingId === prayer.id}
+                                                    className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50"
+                                                    title="Approve"
                                                 >
-                                                    <Eye className="w-5 h-5" />
+                                                    {processingId === prayer.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle className="w-5 h-5" />}
                                                 </button>
                                             )}
+                                            {prayer.status !== 'REJECTED' && (
+                                                <button
+                                                    onClick={() => handleStatusUpdate(prayer.id, 'REJECTED')}
+                                                    disabled={processingId === prayer.id}
+                                                    className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors disabled:opacity-50"
+                                                    title="Reject"
+                                                >
+                                                    {processingId === prayer.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <XCircle className="w-5 h-5" />}
+                                                </button>
+                                            )}
+                                            <button
+                                                onClick={() => handleDelete(prayer.id)}
+                                                disabled={processingId === prayer.id}
+                                                className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                                                title="Delete permanently"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>

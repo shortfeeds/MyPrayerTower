@@ -673,14 +673,17 @@ model NewsletterSubscriber {
 model PrayerAction {
   id              String        @id @default(cuid())
   prayerRequestId String
-  userId          String
+  userId          String?
+  guestId         String?
   prayedAt        DateTime      @default(now())
   PrayerRequest   PrayerRequest @relation(fields: [prayerRequestId], references: [id], onDelete: Cascade)
-  User            User          @relation(fields: [userId], references: [id])
+  User            User?         @relation(fields: [userId], references: [id])
 
   @@unique([prayerRequestId, userId])
+  @@unique([prayerRequestId, guestId])
   @@index([prayerRequestId])
   @@index([userId])
+  @@index([guestId])
   @@schema("public")
 }
 
@@ -704,7 +707,12 @@ model PrayerLibraryCategory {
 
 model PrayerRequest {
   id              String           @id @default(cuid())
-  userId          String
+  userId          String?
+  authorName      String?
+  authorCountry   String?
+  guestId         String?
+  ipHash          String?
+  spamScore       Int              @default(0)
   title           String?
   content         String
   category        PrayerCategory
@@ -724,7 +732,7 @@ model PrayerRequest {
   updatedAt       DateTime         @updatedAt
   prayerActions    PrayerAction[]
   church           Church?          @relation(fields: [churchId], references: [id])
-  user             User             @relation(fields: [userId], references: [id])
+  user             User?            @relation(fields: [userId], references: [id])
   prayerUpdates    PrayerUpdate[]
   prayerComments   PrayerComment[]
   prayerFollowing  PrayerFollowing[]
@@ -733,6 +741,8 @@ model PrayerRequest {
   @@index([isAnswered])
   @@index([status])
   @@index([userId])
+  @@index([guestId])
+  @@index([ipHash])
   @@index([visibility])
   @@index([createdAt])
   @@index([churchId])
@@ -2190,8 +2200,9 @@ model Report {
   description String?      @db.Text
   status      ReportStatus @default(PENDING)
   
-  reporterId  String?
-  reporter    User?        @relation(fields: [reporterId], references: [id])
+  reporterId      String?
+  reporterGuestId String?
+  reporter        User?        @relation(fields: [reporterId], references: [id])
   
   targetType  String       // PRAYER_REQUEST, USER, COMMENT
   targetId    String
