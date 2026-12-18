@@ -10,7 +10,7 @@ export async function GET() {
         prayers = await db.prayer.findMany({
             where: { is_active: true, slug: { not: null } },
             select: { slug: true, created_at: true },
-            take: 5000,
+            take: 50000,
             orderBy: { title: 'asc' }
         });
     } catch {

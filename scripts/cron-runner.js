@@ -2,7 +2,7 @@
  * PM2 Master Cron Runner for MyPrayerTower
  * Runs on Oracle Cloud alongside the Next.js server to automate all /api/cron/* jobs.
  */
-const BASE_URL = process.env.CRON_BASE_URL || 'http://127.0.0.1:3000';
+const BASE_URL = process.env.CRON_BASE_URL || 'http://127.0.0.1:3005';
 const CRON_SECRET = process.env.CRON_SECRET || '';
 
 const JOBS = [

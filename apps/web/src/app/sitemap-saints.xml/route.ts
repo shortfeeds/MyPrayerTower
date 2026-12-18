@@ -9,7 +9,7 @@ export async function GET() {
     try {
         saints = await db.saint.findMany({
             select: { slug: true, updatedAt: true },
-            take: 5000,
+            take: 50000,
             orderBy: { name: 'asc' }
         });
     } catch {

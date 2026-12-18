@@ -19,6 +19,7 @@ const SUB_SITEMAPS = [
     'https://www.myprayertower.com/sitemap-saints.xml',
     'https://www.myprayertower.com/sitemap-prayers.xml',
     'https://www.myprayertower.com/sitemap-guides.xml',
+    'https://www.myprayertower.com/sitemap-churches.xml',
 ];
 
 const FALLBACK_ROUTES = [

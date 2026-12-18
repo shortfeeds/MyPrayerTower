@@ -267,6 +267,7 @@ export async function fetchAllSiteUrls(): Promise<string[]> {
         '/sitemap-saints.xml',
         '/sitemap-prayers.xml',
         '/sitemap-guides.xml',
+        '/sitemap-churches.xml',
         '/llms.txt',
         '/llms-full.txt',
         '/ai-manifest.json',
@@ -276,14 +277,14 @@ export async function fetchAllSiteUrls(): Promise<string[]> {
 
     try {
         // Fetch Saints
-        const saints = await db.saint.findMany({ select: { slug: true }, take: 10000 });
+        const saints = await db.saint.findMany({ select: { slug: true }, take: 50000 });
         saints.forEach((s: any) => urls.push(`/saints/${s.slug}`));
 
         // Fetch Prayers
         const prayers = await db.prayer.findMany({
             where: { is_active: true, slug: { not: null } },
             select: { slug: true },
-            take: 10000,
+            take: 50000,
         });
         prayers.forEach((p: any) => urls.push(`/prayers/${p.slug}`));
 
@@ -291,12 +292,12 @@ export async function fetchAllSiteUrls(): Promise<string[]> {
         const memorials = await db.memorial.findMany({
             where: { isPublic: true },
             select: { slug: true },
-            take: 10000,
+            take: 50000,
         });
         memorials.forEach((m: any) => urls.push(`/memorials/${m.slug}`));
 
         // Fetch Churches
-        const churches = await db.church.findMany({ select: { slug: true }, take: 10000 });
+        const churches = await db.church.findMany({ select: { slug: true }, take: 50000 });
         churches.forEach((c: any) => urls.push(`/churches/${c.slug}`));
 
         // Fetch Guides
