@@ -40,3 +40,7 @@ export async function GET(req: NextRequest) {
         checks,
     });
 }
+
+export async function POST(req: NextRequest) {
+    return GET(req);
+}

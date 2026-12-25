@@ -73,3 +73,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Failed to send reminders' }, { status: 500 });
     }
 }
+
+export async function POST(request: NextRequest) {
+    return GET(request);
+}

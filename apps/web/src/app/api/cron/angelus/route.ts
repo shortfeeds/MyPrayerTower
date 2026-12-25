@@ -40,3 +40,7 @@ export async function GET(req: Request) {
         return new Response(JSON.stringify({ status: "error", error: String(e) }), { status: 500 });
     }
 }
+
+export async function POST(req: Request) {
+    return GET(req);
+}
