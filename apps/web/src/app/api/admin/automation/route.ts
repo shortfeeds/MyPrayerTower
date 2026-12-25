@@ -34,6 +34,26 @@ export async function GET() {
     }
 }
 
+async function recordJobStatus(
+    jobId: string,
+    entry: { lastRunAt: string; status: string; durationMs: number; summary: string }
+) {
+    return db.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<{ value: string }[]>`
+            SELECT "value" FROM "public"."SystemSetting" WHERE "key" = ${STATUS_KEY} FOR UPDATE
+        `;
+        const runs = rows[0]?.value ? JSON.parse(rows[0].value) : {};
+        runs[jobId] = entry;
+        const serialized = JSON.stringify(runs);
+        await tx.systemSetting.upsert({
+            where: { key: STATUS_KEY },
+            update: { value: serialized },
+            create: { key: STATUS_KEY, value: serialized },
+        });
+        return runs;
+    });
+}
+
 export async function POST(req: NextRequest) {
     try {
         const body = await req.json().catch(() => ({}));
@@ -52,18 +72,11 @@ export async function POST(req: NextRequest) {
         }
 
         if (action === 'record_run' && body.jobId) {
-            const statusRec = await db.systemSetting.findUnique({ where: { key: STATUS_KEY } }).catch(() => null);
-            const runs = statusRec?.value ? JSON.parse(statusRec.value) : {};
-            runs[body.jobId] = {
+            const runs = await recordJobStatus(body.jobId, {
                 lastRunAt: new Date().toISOString(),
                 status: body.status || 'OK',
                 durationMs: body.durationMs || 0,
                 summary: body.summary || '',
-            };
-            await db.systemSetting.upsert({
-                where: { key: STATUS_KEY },
-                update: { value: JSON.stringify(runs) },
-                create: { key: STATUS_KEY, value: JSON.stringify(runs) },
             });
             return NextResponse.json({ success: true, runs });
         }
@@ -85,18 +98,11 @@ export async function POST(req: NextRequest) {
             const summary = await res.text().catch(() => '');
             const durationMs = Date.now() - startedAt;
 
-            const statusRec = await db.systemSetting.findUnique({ where: { key: STATUS_KEY } }).catch(() => null);
-            const runs = statusRec?.value ? JSON.parse(statusRec.value) : {};
-            runs[job.id] = {
+            const runs = await recordJobStatus(job.id, {
                 lastRunAt: new Date().toISOString(),
                 status: res.ok ? 'OK' : `HTTP_${res.status}`,
                 durationMs,
                 summary: summary.slice(0, 180),
-            };
-            await db.systemSetting.upsert({
-                where: { key: STATUS_KEY },
-                update: { value: JSON.stringify(runs) },
-                create: { key: STATUS_KEY, value: JSON.stringify(runs) },
             });
 
             return NextResponse.json({ success: true, run: runs[job.id] });

@@ -59,7 +59,7 @@ async function triggerJob(job) {
 }
 
 console.log(`[CRON] Starting MyPrayerTower Automation Runner (${JOBS.length} jobs)...`);
-for (const job of JOBS) {
-  setTimeout(() => triggerJob(job), 10000);
+JOBS.forEach((job, idx) => {
+  setTimeout(() => triggerJob(job), 10000 + idx * 5000);
   setInterval(() => triggerJob(job), job.intervalMs);
-}
+});
