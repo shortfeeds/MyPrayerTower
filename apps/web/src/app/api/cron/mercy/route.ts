@@ -36,7 +36,7 @@ export async function GET(req: Request) {
         let successCount = 0;
         let failCount = 0;
 
-        if (users.length > 0) {
+        if (users.length > 0 && process.env.BOT_TOKEN) {
             const text = `🕒 *It is 3 O'Clock — The Hour of Great Mercy!*\n\n"At three o'clock, implore My mercy, especially for sinners; and, if only for a brief moment, immerse yourself in My Passion."\n\n🙏 *Time for the Divine Mercy Chaplet*`;
             const bot = createBot();
 
@@ -49,6 +49,8 @@ export async function GET(req: Request) {
                     failCount++;
                 }
             }
+        } else if (users.length > 0) {
+            console.log('[CRON] Skipping Telegram Mercy broadcast - BOT_TOKEN not set');
         }
 
         return new Response(JSON.stringify({

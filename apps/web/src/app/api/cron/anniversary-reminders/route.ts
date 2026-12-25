@@ -9,9 +9,10 @@ const prisma = new PrismaClient();
 // GET /api/cron/anniversary-reminders - Send anniversary reminders (called by Vercel Cron)
 export async function GET(request: NextRequest) {
     try {
-        // Verify cron secret for security
+        // Verify cron secret for security (if configured)
+        const cronSecret = process.env.CRON_SECRET;
         const authHeader = request.headers.get('authorization');
-        if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+        if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 

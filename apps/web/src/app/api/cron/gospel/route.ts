@@ -40,7 +40,7 @@ export async function GET(req: Request) {
         let successCount = 0;
         let failCount = 0;
 
-        if (users.length > 0) {
+        if (users.length > 0 && process.env.BOT_TOKEN) {
             const text = `📖 *Daily Gospel: ${daysReadings.date}*\n\n_${gospelCitation}_\n\n"${gospelText.substring(0, 500)}..."\n\n[Read Full](${daysReadings.sourceUrl})`;
             const bot = createBot();
 
@@ -53,6 +53,8 @@ export async function GET(req: Request) {
                     failCount++;
                 }
             }
+        } else if (users.length > 0) {
+            console.log('[CRON] Skipping Telegram Gospel broadcast - BOT_TOKEN not set');
         }
 
         return new Response(JSON.stringify({
